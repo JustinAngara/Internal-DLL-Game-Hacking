@@ -106,7 +106,7 @@ target_compile_features(AntiCheatLib PUBLIC cxx_std_17)
 target_include_directories(AntiCheatLib PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/AntiCheatTester"
     "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
-target_compile_definitions(AntiCheatLib PUBLIC WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+target_compile_definitions(AntiCheatLib PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_link_libraries(AntiCheatLib PUBLIC ntdll_handler d3d11 dxgi d3dcompiler ws2_32)
 target_compile_options(AntiCheatLib PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/Od /Ob0 /Zi>
@@ -117,6 +117,42 @@ target_link_libraries(AntiCheatTester PRIVATE AntiCheatLib)
 target_link_options(AntiCheatTester PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/DEBUG /DYNAMICBASE:NO>)
 add_dependencies(AntiCheatTester ProcessHooker)
+
+# --- CheatBaseSdk : self-contained ProcessHooker SDK units, testable ------
+# The cheat base ships as ProcessHooker.dll, so its SDK symbols are not
+# linkable on their own. This static lib exposes the pure, side-effect-free
+# SDK (math, memory, pattern scan, string helpers, logger) so the suite can
+# exercise it directly. It is a separate compile of those units from the DLL,
+# so the two targets never clash.
+add_library(CheatBaseSdk STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Memory/Memory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Memory/PatternScan.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Utils/Helper.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Logger/Logger.cpp")
+target_compile_features(CheatBaseSdk PUBLIC cxx_std_17)
+target_include_directories(CheatBaseSdk PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+target_compile_definitions(CheatBaseSdk PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+target_link_libraries(CheatBaseSdk PUBLIC psapi)
+
+# --- CheatBaseObf : ProcessHooker obfuscation subsystem, testable ----------
+# Return-address spoofing (+ its MASM stub), the polymorphic engine, and the
+# in-tree Test helpers (IsInValidMemoryRegion, mutation harness). Linked into
+# the suite so the obfuscation can be exercised and asserted in-process.
+add_library(CheatBaseObf STATIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/SpoofReturnAddress/SpoofRet.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/SpoofReturnAddress/spoofer.asm"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Polymorphic.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Primitives.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Junk.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Helpers/Helper.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Mutators/Mutate.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Test/Test.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/ext/minhook/hde/hde64.c")  # HDE disassembler used by the polymorphic engine
+target_compile_features(CheatBaseObf PUBLIC cxx_std_17)
+target_include_directories(CheatBaseObf PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+target_compile_definitions(CheatBaseObf PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # --- TestingSuite : links the module libraries ----------------------------
 file(GLOB_RECURSE SUITE_SOURCES CONFIGURE_DEPENDS
@@ -130,5 +166,7 @@ target_include_directories(TestSuite PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite")
 target_link_libraries(TestSuite PRIVATE
     AntiCheatLib        # all AntiCheatTester code (minus its main)
-    LoaderLib)          # all Loader code (minus its main)
+    LoaderLib           # all Loader code (minus its main)
+    CheatBaseSdk        # pure ProcessHooker SDK units
+    CheatBaseObf)       # ProcessHooker obfuscation subsystem
 add_dependencies(TestSuite ProcessHooker)

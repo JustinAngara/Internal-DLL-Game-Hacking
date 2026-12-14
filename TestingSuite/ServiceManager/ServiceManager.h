@@ -7,6 +7,11 @@
 
 #ifndef CURR_PROJ
 #define CURR_PROJ  (CHEAT_ENG | LOADER | ANTI_CHEAT)
+
+// EXAMPLES
+//#define CURR_PROJ  (CHEAT_ENG | ANTI_CHEAT)
+//#define CURR_PROJ  (CHEAT_ENG )
+
 #endif
 
 // This is going to be a setup for all services and also point to 

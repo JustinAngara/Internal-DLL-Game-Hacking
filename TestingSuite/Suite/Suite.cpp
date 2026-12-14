@@ -109,6 +109,22 @@ std::string Suite::buildAnalysis(bool useColor)
     rule();
     os << "\n";
 
+    // Full SDET-style spec (steps + expected per case) in the saved report only,
+    // so the console stays a compact table.
+    if (!useColor && !m_testField.empty())
+    {
+        os << m_name << " - test specifications\n";
+        os << std::string(inner + 2, '=') << "\n\n";
+        int j = 1;
+        for (auto& e : m_testField)
+        {
+            std::string status = !e.isRan ? "UNKNOWN" : (e.isPassed ? "PASS" : "FAIL");
+            os << "[" << j++ << "] " << e.name << "   (" << status << ")\n";
+            os << "    Steps:    " << (e.steps.empty()    ? std::string("(not documented)") : e.steps)    << "\n";
+            os << "    Expected: " << (e.expected.empty() ? std::string("(not documented)") : e.expected) << "\n\n";
+        }
+    }
+
     return os.str();
 }
 

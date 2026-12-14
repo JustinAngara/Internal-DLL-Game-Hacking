@@ -7,7 +7,7 @@
 class Suite
 {
 public: // constructors, getters, setters
-	Suite(std::string n = "init me", int p = -1)
+	Suite(std::string n = "NAME ME PLEASE!!!", int p = -1)
 		: m_name(n), m_priority(p){}
 	virtual ~Suite() = default;
 	
@@ -18,7 +18,11 @@ public: // constructors, getters, setters
 
 	std::string getName() { return m_name; }
 	int getPriority()     { return m_priority; }
-	
+
+	// read-only view of this suite's cases (with their run results), for the
+	// interactive viewer and any other reporting consumer
+	const std::vector<TestCase>& getCases() const { return m_testField; }
+
 	void runSuite() { for (auto& e : m_testField) { e.Run(); saveAnalysis(); } }
 
 protected: // logistical setups
@@ -43,7 +47,7 @@ private: // pure testing analysis
 	int m_numOfTests;
 	std::vector<TestCase> m_testField;
 
-	void doAnalysis();
+	void doAnalysis(); // internal step to build analysis
 	std::string buildAnalysis(bool useColor);
 
 };

@@ -5,6 +5,6 @@
 namespace Runner
 {
 
-	void Run();
-	
+	void Run(bool interactive = true);
+
 }

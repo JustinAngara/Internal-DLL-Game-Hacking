@@ -26,10 +26,10 @@ jobs:
           $env:PATH = "$vsPath\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;$env:PATH"
 
           cmake -S . -B out/build/x64-release -G Ninja -DCMAKE_BUILD_TYPE=Release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { exit$LASTEXITCODE }
 
           cmake --build out/build/x64-release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($LASTEXITCODE -ne 0) { exit$LASTEXITCODE }
 
       - name: Run TestSuite
         working-directory: out/build/x64-release
@@ -39,8 +39,7 @@ jobs:
         run: |
           $sw = [System.Diagnostics.Stopwatch]::StartNew()
           ./TestSuite.exe --report | Tee-Object -FilePath test_output.txt
-          $testExit = $LASTEXITCODE
-          $sw.Stop()
+          $testExit = $LASTEXITCODE$sw.Stop()
           $elapsed = "{0:N2}s" -f $sw.Elapsed.TotalSeconds
 
           # Strip ANSI color sequences
@@ -49,17 +48,14 @@ jobs:
           }
 
           $summaryTable  = [System.Collections.Generic.List[string]]::new()
-          $detailsBlocks = [System.Collections.Generic.List[string]]::new()
-          $currentRows   = [System.Collections.Generic.List[string]]::new()
+          $detailsBlocks = [System.Collections.Generic.List[string]]::new()$currentRows   = [System.Collections.Generic.List[string]]::new()
 
           $currentTitle = ""
           $currentIcon  = "📋"
-          $allPassed    = 0
-          $allTotal     = 0
-          $allFailed    = 0
-          $allUnknown   = 0
+          $allPassed    = 0$allTotal     = 0
+          $allFailed    = 0$allUnknown   = 0
 
-          foreach ($line in $rawLines) {
+          foreach ($line in$rawLines) {
             if ($line -match '^\|\s*([A-Za-z0-9 _-]+?\(priority\s+\d+\))\s*\|') {
               $currentTitle = ($matches[1] -replace '\s{2,}', ' ').Trim()
               $currentIcon = switch -Regex ($currentTitle) {
@@ -71,15 +67,15 @@ jobs:
               $currentRows.Clear()
             }
             elseif ($line -match '^\|\s*(\d+)\s+(.+?)\s{2,}(PASS|FAIL|UNKNOWN)\s{2,}(.+?)\s*\|') {
-              $num  = $matches[1]
-              $name = $matches[2].Replace('|', '\|').Replace('<', '&lt;')
+              $num  =$matches[1]
+              $name =$matches[2].Replace('|', '\|').Replace('<', '&lt;')
               $res  = switch ($matches[3]) {
                 'PASS'    { '✅ PASS' }
                 'FAIL'    { '❌ **FAIL**' }
                 'UNKNOWN' { '⚠️ **UNKNOWN**' }
               }
-              $msg  = $matches[4].Replace('|', '\|').Replace('<', '&lt;')
-              $currentRows.Add("| $num | ``$name`` | $res | $msg |")
+              $msg  =$matches[4].Replace('|', '\|').Replace('<', '&lt;')
+              $currentRows.Add("\vert{} $num | ``$name`` | $res \vert{}$msg |")
             }
             elseif ($line -match '^\|\s*Passed\s+(\d+)\s*/\s*(\d+)\s+Failed\s+(\d+)\s+Unknown\s+(\d+)\s*\|') {
               $p   = [int]$matches[1]
@@ -87,47 +83,42 @@ jobs:
               $f   = [int]$matches[3]
               $u   = [int]$matches[4]
 
-              $allPassed  += $p
-              $allTotal   += $tot
-              $allFailed  += $f
-              $allUnknown += $u
+              $allPassed  +=$p
+              $allTotal   +=$tot
+              $allFailed  +=$f
+              $allUnknown +=$u
 
               $badge    = if ($f -eq 0 -and $u -eq 0) { "🟢 Passed" } else { "🔴 $f Failed" }
-              $openAttr = if ($f -gt 0 -or $u -gt 0) { ' open' } else { '' }
+              $openAttr = if ($f -gt 0 -or$u -gt 0) { ' open' } else { '' }
 
-              $summaryTable.Add("| $currentIcon **$currentTitle** | **$p / $tot** | $f | $badge |")
+              $summaryTable.Add("\vert{} $currentIcon **$currentTitle** | **$p / $tot** | $f \vert{}$badge |")
 
               $detailsBlocks.Add("<details$openAttr>")
-              $detailsBlocks.Add("<summary>$currentIcon <strong>$currentTitle</strong> — $badge ($p/$tot)</summary>")
+              $detailsBlocks.Add("<summary>$currentIcon <strong>$currentTitle</strong> —$badge ($p/$tot)</summary>")
               $detailsBlocks.Add("")
               $detailsBlocks.Add("| # | Test | Result | Message |")
               $detailsBlocks.Add("| :---: | :--- | :---: | :--- |")
-              foreach ($r in $currentRows) { $detailsBlocks.Add($r) }
-              $detailsBlocks.Add("")
+              foreach ($r in $currentRows) {$detailsBlocks.Add($r) }$detailsBlocks.Add("")
               $detailsBlocks.Add("</details>")
               $detailsBlocks.Add("")
             }
           }
 
-          $sha = if ($env:HEAD_SHA) { $env:HEAD_SHA } else { $env:GITHUB_SHA }
-          $shortSha = if ($sha) { $sha.Substring(0, 7) } else { "local" }
-          $banner = if ($testExit -eq 0 -and $allFailed -eq 0) {
+          $sha = if ($env:HEAD_SHA) {$env:HEAD_SHA } else { $env:GITHUB_SHA }$shortSha = if ($sha) {$sha.Substring(0, 7) } else { "local" }
+          $banner = if ($testExit -eq 0 -and$allFailed -eq 0) {
             "## 🚀 TestSuite Report — ✅ ALL PASSED ($allPassed/$allTotal)"
           } else {
             "## 💥 TestSuite Report — ❌ FAILED ($allFailed failed, $allPassed/$allTotal passed)"
           }
 
-          $md = [System.Collections.Generic.List[string]]::new()
-          $md.Add("<!-- testsuite-report -->")
-          $md.Add($banner)
-          $md.Add("")
+          $md = [System.Collections.Generic.List[string]]::new()$md.Add("<!-- testsuite-report -->")
+          $md.Add($banner)$md.Add("")
           $md.Add("> ⏱️ **Duration:** $elapsed · 🖥️ **Runner:** Windows x64 · 🔀 **Commit:** ``$shortSha``")
           $md.Add("")
           $md.Add("| Suite | Passed | Failed | Status |")
           $md.Add("| :--- | :---: | :---: | :---: |")
-          foreach ($row in $summaryTable) { $md.Add($row) }
-          $md.Add("")
-          foreach ($block in $detailsBlocks) { $md.Add($block) }
+          foreach ($row in $summaryTable) {$md.Add($row) }$md.Add("")
+          foreach ($block in$detailsBlocks) { $md.Add($block) }
 
           [System.IO.File]::WriteAllLines("$PWD\pr_comment.md", $md)
           exit $testExit
@@ -137,15 +128,3 @@ jobs:
         working-directory: out/build/x64-release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          $comments = gh api "repos/$env:GITHUB_REPOSITORY/issues/$env:PR_NUMBER/comments" | ConvertFrom-Json
-          $existing = $comments | Where-Object { $_.body -like "*<!-- testsuite-report -->*" } | Select-Object -First 1
-
-          if ($existing) {
-            gh api "repos/$env:GITHUB_REPOSITORY/issues/comments/$($existing.id)" `
-              -X PATCH -F "body=@pr_comment.md" | Out-Null
-          } else {
-            gh pr comment $env:PR_NUMBER --body-file pr_comment.md
-          }

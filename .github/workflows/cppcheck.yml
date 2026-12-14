@@ -208,14 +208,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           if [ -f cppcheck_comment.md ]; then
-            COMMENT_ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
-              --jq '[.[] | select(.body | contains("<!-- cppcheck-report -->"))][0].id // empty')
-            if [ -n "$COMMENT_ID" ]; then
-              gh api "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" \
-                -X PATCH -F body=@cppcheck_comment.md >/dev/null
-            else
-              gh pr comment "$PR_NUMBER" --body-file cppcheck_comment.md
-            fi
+            COMMENT_IDS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+              --jq '.[] | select((.body // "") | contains("<!-- cppcheck-report -->")) | .id')
+            for ID in $COMMENT_IDS; do
+              gh api "repos/$GITHUB_REPOSITORY/issues/comments/$ID" -X DELETE >/dev/null || true
+            done
+            gh pr comment "$PR_NUMBER" --body-file cppcheck_comment.md
           fi
 
           if [ -f cppcheck_review.json ]; then

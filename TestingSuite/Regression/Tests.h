@@ -11,6 +11,7 @@
 // ANTI CHEAT: ntdll stays intact after a patch pass (guards the scan/restore path)
 inline bool tc2000_fn() { return ACHandler::PatchAllLeavesNtdllIntact(); }
 inline bool tc2001_fn() { return ACHandler::TimingConstantsSane(); }
+inline bool tc2002_fn() { return ACHandler::InlineHookDetectedAndRestored(); }
 
 inline TestCase tc2000{ tc2000_fn, "AC ntdll intact",  "PatchAll leaves bytes",
 	"1) Snapshot NtReadVirtualMemory's bytes. 2) Run PatchAll(). 3) Compare the bytes.",
@@ -18,6 +19,9 @@ inline TestCase tc2000{ tc2000_fn, "AC ntdll intact",  "PatchAll leaves bytes",
 inline TestCase tc2001{ tc2001_fn, "AC timing consts", "limits ordered sanely",
 	"1) Read the anti-debug timing constants.",
 	"MAX_TIME_TO_DO_FUNC_CALL in (0, MAX_TIME_TO_SLEEP) and MAX_TIME_TO_ATTACH_DEBUGGER > 0." };
+inline TestCase tc2002{ tc2002_fn, "AC hook restored", "guards MemoryPatcher unhook",
+	"1) Tamper an ntdll export's prologue with an inline-hook pattern. 2) Call MemoryPatcher::ScanPatch. 3) Compare against the saved bytes.",
+	"The anti-cheat still detects and restores a hook (guards the clean-copy-from-disk fix)." };
 
 // PROCESS HOOKER: contracts other modules depend on + the shipped artifact
 inline bool tc2100_fn() { return PHHandler::MemoryNopConstantIs0x90(); }

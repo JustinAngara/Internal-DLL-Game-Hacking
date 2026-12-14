@@ -1,4 +1,5 @@
 #include "AntiCheatHandler.h"
+#include "../Steps/Steps.h"
 #include <Windows.h>
 #include <algorithm>
 #include <cctype>
@@ -13,13 +14,6 @@
 #include <vector>
 #include "../../../AntiCheatTester/Game/Game.h"
 #include "../../../AntiCheatTester/ScreenShotSaver/ScreenShot.h"
-
-// forward declared on purpose: MemoryPatcher.h defines a non-inline global array,
-// so including it from a second translation unit breaks the link
-namespace MemoryPatcher { PVOID ScanPatch(LPCSTR funcName); }
-
-static void Noop()    {}
-static void Sleep50() { Sleep(50); }
 
 static std::string lower(std::string s)
 {
@@ -72,103 +66,49 @@ bool ACHandler::ProcListContainsOwnPid()
 	return false;
 }
 
-// features and detections
-bool ACHandler::FeatureCtorDefaults()
-{
-	Feature f;
-	return !f.getFlag() && f.getName() == "name me";
-}
+// features and detections (via FeatureSteps)
+bool ACHandler::FeatureCtorDefaults()    { return Steps::Feature::DefaultIsUnflagged(); }
+bool ACHandler::FeatureSettersRoundTrip(){ return Steps::Feature::SettersRoundTrip(); }
+bool ACHandler::FeatureFlagToggles()     { return Steps::Feature::FlagToggles(); }
+bool ACHandler::PopulateFeaturesAddsTwo(){ return Steps::Feature::PopulateAddsTwo(); }
 
-bool ACHandler::FeatureSettersRoundTrip()
-{
-	Feature f;
-	f.setName("x"); f.setDesc("y"); f.setFlag(true);
-	return f.getName() == "x" && f.getDesc() == "y" && f.getFlag();
-}
+// logger (via LoggerSteps)
+bool ACHandler::LoggerRegisterThenGet()     { return Steps::Log::RegisterThenGet("SANITY_A"); }
+bool ACHandler::LoggerUnknownIsNull()       { return Steps::Log::UnknownIsNull("SANITY_DOES_NOT_EXIST"); }
+bool ACHandler::LoggerRegisterIsIdempotent(){ return Steps::Log::RegisterIsIdempotent("SANITY_B"); }
+bool ACHandler::LoggerReadyFlagRoundTrip()  { return Steps::Log::ReadyFlagRoundTrip("SANITY_C"); }
 
-bool ACHandler::FeatureFlagToggles()
-{
-	Feature f;
-	if (f.getFlag()) return false;
-	f.setFlag(true);  if (!f.getFlag()) return false;
-	f.setFlag(false); return !f.getFlag();
-}
-
-bool ACHandler::PopulateFeaturesAddsTwo()
-{
-	Detections::g_features.clear();
-	Detections::PopulateFeatures();
-	const bool ok = Detections::g_features.size() == 2
-		&& !Detections::g_features[0].getFlag()
-		&&  Detections::g_features[1].getFlag();
-	Detections::g_features.clear();   // leave global state clean
-	return ok;
-}
-
-// logger
-bool ACHandler::LoggerRegisterThenGet()
-{
-	Logger::RegisterBucket("SANITY_A");
-	return Logger::GetInstanceOfBucket("SANITY_A") != nullptr;
-}
-
-bool ACHandler::LoggerUnknownIsNull()
-{
-	return Logger::GetInstanceOfBucket("SANITY_DOES_NOT_EXIST") == nullptr;
-}
-
-bool ACHandler::LoggerRegisterIsIdempotent()
-{
-	Logger::RegisterBucket("SANITY_B");
-	LogBucket* a = Logger::GetInstanceOfBucket("SANITY_B");
-	Logger::RegisterBucket("SANITY_B");
-	return a && a == Logger::GetInstanceOfBucket("SANITY_B");
-}
-
-bool ACHandler::LoggerReadyFlagRoundTrip()
-{
-	Logger::RegisterBucket("SANITY_C");
-	LogBucket* b = Logger::GetInstanceOfBucket("SANITY_C");
-	if (!b || b->isReadyToPublish()) return false;   // default is off
-	b->setReadyToPublish(true);
-	return b->isReadyToPublish();
-}
-
-// anti-debug timing
-bool ACHandler::TickCountNoopUnderLimit() { return AntiDbg::CheckForTickCount(Noop) < 100; }
+// anti-debug timing (via TimingSteps)
+bool ACHandler::TickCountNoopUnderLimit() { return Steps::Timing::MeasureNoop(Steps::Timing::TickCount) < 100; }
 
 bool ACHandler::TickCountMeasuresSleep()
 {
-	auto t = AntiDbg::CheckForTickCount(Sleep50);   // GetTickCount has roughly 15ms granularity
+	auto t = Steps::Timing::MeasureSleep(Steps::Timing::TickCount, 50);   // ~15ms granularity
 	return t >= 30 && t < MAX_TIME_TO_DO_FUNC_CALL;
 }
 
-bool ACHandler::QpcNoopUnderLimit() { return AntiDbg::CheckForQPC(Noop) < 100; }
+bool ACHandler::QpcNoopUnderLimit() { return Steps::Timing::MeasureNoop(Steps::Timing::QPC) < 100; }
 
 bool ACHandler::QpcMeasuresSleep()
 {
-	auto t = AntiDbg::CheckForQPC(Sleep50);
+	auto t = Steps::Timing::MeasureSleep(Steps::Timing::QPC, 50);
 	return t >= 40 && t < MAX_TIME_TO_DO_FUNC_CALL;
 }
 
-bool ACHandler::RdtscNoopUnderLimit()    { return AntiDbg::CheckForRDTSC(Noop) < AntiDbg::MAX_ALLOWED_CYCLES; }
-bool ACHandler::LocalTimeNoopUnderLimit(){ return AntiDbg::CheckForLocalTime(Noop) < 100; }
+bool ACHandler::RdtscNoopUnderLimit()    { return Steps::Timing::MeasureNoop(Steps::Timing::RDTSC) < Steps::Timing::MaxAllowedCycles(); }
+bool ACHandler::LocalTimeNoopUnderLimit(){ return Steps::Timing::MeasureNoop(Steps::Timing::LocalTime) < 100; }
 
 bool ACHandler::DebuggerStatusStrings()
 {
-	const ChildState saved = AntiDbg::g_hChildState;
-	bool ok = true;
-	AntiDbg::g_hChildState = UNKNOWN; ok &= AntiDbg::GetDebuggerStatus() == "UNKNOWN";
-	AntiDbg::g_hChildState = ALIVE;   ok &= AntiDbg::GetDebuggerStatus() == "ALIVE";
-	AntiDbg::g_hChildState = DEAD;    ok &= AntiDbg::GetDebuggerStatus() == "DEAD";
-	AntiDbg::g_hChildState = ERR;     ok &= AntiDbg::GetDebuggerStatus() == "ERROR";
-	AntiDbg::g_hChildState = saved;
-	return ok;
+	return Steps::Timing::DebuggerStatusFor(UNKNOWN) == "UNKNOWN"
+		&& Steps::Timing::DebuggerStatusFor(ALIVE)   == "ALIVE"
+		&& Steps::Timing::DebuggerStatusFor(DEAD)    == "DEAD"
+		&& Steps::Timing::DebuggerStatusFor(ERR)     == "ERROR";
 }
 
-// memory patcher
-bool ACHandler::ScanPatchKnownExport()       { return MemoryPatcher::ScanPatch("NtReadVirtualMemory") != nullptr; }
-bool ACHandler::ScanPatchBogusExportIsNull() { return MemoryPatcher::ScanPatch("NtThisDoesNotExist") == nullptr; }
+// memory patcher (via PatcherSteps)
+bool ACHandler::ScanPatchKnownExport()       { return Steps::Patcher::Scan("NtReadVirtualMemory") != nullptr; }
+bool ACHandler::ScanPatchBogusExportIsNull() { return Steps::Patcher::Scan("NtThisDoesNotExist") == nullptr; }
 
 // misc
 bool ACHandler::TimingConstantsSane()
@@ -186,101 +126,87 @@ bool ACHandler::VpnStubCallable()
 
 
 
-// declared here for the same reason as ScanPatch
-namespace MemoryPatcher { void PatchAll(); }
-
 // normally defined in Main.cpp, which the suite does not link
 Game* Game::s_instance = nullptr;
 
-static bool ListHasPid(DWORD pid)
-{
-	for (auto& p : Proc::procList) if (p.second == pid) return true;
-	return false;
-}
-
-// spawns a short lived, windowless process we fully control
-static bool SpawnSleeper(PROCESS_INFORMATION& pi)
-{
-	char cmd[] = "ping.exe -n 6 127.0.0.1";
-	STARTUPINFOA si{}; si.cb = sizeof(si);
-	pi = {};
-	return CreateProcessA(nullptr, cmd, nullptr, nullptr, FALSE,
-		CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi) != FALSE;
-}
-
-static void KillAndClose(PROCESS_INFORMATION& pi)
-{
-	TerminateProcess(pi.hProcess, 0);
-	WaitForSingleObject(pi.hProcess, 2000);
-	CloseHandle(pi.hThread);
-	CloseHandle(pi.hProcess);
-}
-
-// process lifecycle
+// process lifecycle (composed from the reusable process steps)
 bool ACHandler::ProcDetectsSpawnedChild()
 {
 	PROCESS_INFORMATION pi;
-	if (!SpawnSleeper(pi)) return false;
-	RefreshProcs();
-	const bool seen = ListHasPid(pi.dwProcessId);
-	KillAndClose(pi);
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
+	const bool seen = Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+	Steps::Process::Kill(pi);
 	return seen;
 }
 
 bool ACHandler::ProcDetectsChildExit()
 {
 	PROCESS_INFORMATION pi;
-	if (!SpawnSleeper(pi)) return false;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
 	const DWORD pid = pi.dwProcessId;
-	KillAndClose(pi);
-	RefreshProcs();
-	return !ListHasPid(pid);
+	Steps::Process::Kill(pi);
+	return !Steps::Process::AntiCheatSeesPid(pid);
 }
 
-// threads
-static HANDLE g_gate = nullptr;
-static DWORD WINAPI GatedThread(LPVOID) { WaitForSingleObject(g_gate, 3000); return 0; }
-
-bool ACHandler::HideThreadApplied()
+// detection scenarios (cheat tampers / spawns; anti-cheat detects, heals, enumerates)
+bool ACHandler::InlineHookDetectedAndRestored()
 {
-	g_gate = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-	HANDLE h = AntiDbg::RunHideThreadDebugger(GatedThread);
-	if (!h) { CloseHandle(g_gate); return false; }
+	BYTE orig[8];
+	BYTE* f = Steps::Hook::TamperExport("NtQueueApcThread", orig);
+	if (!f) return false;
 
-	auto query = (NtQueryInformationThread_t)GetProcAddress(
-		GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread");
-	BOOLEAN hidden = FALSE; ULONG len = 0;
-	const bool ok = query
-		&& query(h, ThreadHideFromDebugger, &hidden, sizeof(hidden), &len) >= 0
-		&& hidden;
+	const bool tampered = Steps::Hook::Changed(f, orig);
+	Steps::Patcher::Scan("NtQueueApcThread");              // anti-cheat detects + restores
+	const bool restored = !Steps::Hook::Changed(f, orig);
 
-	SetEvent(g_gate);                     // let the thread exit
-	WaitForSingleObject(h, 2000);
-	CloseHandle(h);
-	CloseHandle(g_gate);
-	return ok;
+	if (!restored) Steps::Hook::ForceRestore(f, orig);
+	return tampered && restored;
 }
 
-static std::atomic<bool> g_threadRan{ false };
-static DWORD WINAPI FlagThread(LPVOID) { g_threadRan = true; return 0; }
-
-bool ACHandler::RunThreadExExecutes()
+bool ACHandler::CleanFunctionNotFlagged()
 {
-	g_threadRan = false;
-	HANDLE h = AntiDbg::RunThreadEx(FlagThread);
-	if (!h) return false;
-	const bool finished = WaitForSingleObject(h, 2000) == WAIT_OBJECT_0;
-	CloseHandle(h);
-	return finished && g_threadRan;
+	BYTE* f = Steps::Hook::NtdllExport("NtSetSystemInformation");
+	if (!f) return false;
+	BYTE before[8]; memcpy(before, f, 8);
+	Steps::Patcher::Scan("NtSetSystemInformation");        // untampered -> no change
+	return !Steps::Hook::Changed(f, before);
 }
 
-// anti-debug flow
+bool ACHandler::PatchAllRestoresTamper()
+{
+	BYTE orig[8];
+	BYTE* f = Steps::Hook::TamperExport("NtSetSystemInformation", orig);
+	if (!f) return false;
+
+	const bool tampered = Steps::Hook::Changed(f, orig);
+	Steps::Patcher::SweepAll();                            // full sweep heals it
+	const bool restored = !Steps::Hook::Changed(f, orig);
+
+	if (!restored) Steps::Hook::ForceRestore(f, orig);
+	return tampered && restored;
+}
+
+bool ACHandler::ProcessAppearsThenExits()
+{
+	PROCESS_INFORMATION pi;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
+	const bool seenAlive = Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+	Steps::Process::Kill(pi);
+	const bool goneAfter = !Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+	return seenAlive && goneAfter;
+}
+
+// threads (via ThreadSteps)
+bool ACHandler::HideThreadApplied()   { return Steps::Thread::HiddenThreadFlagSet(); }
+bool ACHandler::RunThreadExExecutes() { return Steps::Thread::RunThreadCompletes(); }
+
+// anti-debug flow (via TimingSteps)
 bool ACHandler::DebuggerDispatchAllMethods()
 {
-	const AntiDbg::AntiDbgMethod methods[] =
-	{ AntiDbg::TICK_COUNT, AntiDbg::LOCAL_TIME, AntiDbg::QPC, AntiDbg::RDTSC };
+	const Steps::Timing::Method methods[] =
+	{ Steps::Timing::TickCount, Steps::Timing::LocalTime, Steps::Timing::QPC, Steps::Timing::RDTSC };
 	for (auto m : methods)
-		if (AntiDbg::CheckForDebugger(Sleep50, m) == 0) return false;
+		if (Steps::Timing::MeasureSleep(m, 50) == 0) return false;
 	return true;
 }
 
@@ -323,7 +249,7 @@ static const char* kPatchTargets[] = {
 bool ACHandler::PatchTargetsAllResolve()
 {
 	for (const char* n : kPatchTargets)
-		if (!MemoryPatcher::ScanPatch(n)) return false;
+		if (!Steps::Patcher::Scan(n)) return false;
 	return true;
 }
 
@@ -333,7 +259,7 @@ bool ACHandler::PatchAllLeavesNtdllIntact()
 	if (!fn) return false;
 	BYTE before[32], after[32];
 	memcpy(before, fn, sizeof(before));
-	MemoryPatcher::PatchAll();
+	Steps::Patcher::SweepAll();
 	memcpy(after, fn, sizeof(after));
 	return memcmp(before, after, sizeof(before)) == 0;
 }

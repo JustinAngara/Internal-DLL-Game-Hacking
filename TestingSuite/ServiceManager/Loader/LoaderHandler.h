@@ -15,4 +15,7 @@ namespace LDHandler
 	bool ResolvedAddressMatchesWinApi();
 	bool BogusExportReturnsNull();
 	bool BogusModuleReturnsNull();
+
+	// e2e: resolve an export inside another live process via the loader's walk
+	bool ResolvesExportInRemoteProcess();
 }

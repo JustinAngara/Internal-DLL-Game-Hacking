@@ -7,8 +7,9 @@
 class Suite
 {
 public: // constructors, getters, setters
-	Suite(std::string n = "NAME ME PLEASE!!!", int p = -1)
-		: m_name(n), m_priority(p){}
+	Suite(const std::string& n = "NAME ME PLEASE!!!", int p = -1, int nt = -1)
+		: m_name(n), m_priority(p), m_numOfTests(nt), m_shouldRun(true), m_failures(0), m_passed(0) {
+	}
 	virtual ~Suite() = default;
 	
 	virtual void setup() = 0;
@@ -16,7 +17,7 @@ public: // constructors, getters, setters
 	void printAnalysis();
 	void saveAnalysis();
 
-	std::string getName() { return m_name; }
+	const std::string& getName() { return m_name; }
 	int getPriority()     { return m_priority; }
 
 	// read-only view of this suite's cases (with their run results), for the
@@ -26,10 +27,9 @@ public: // constructors, getters, setters
 	void runSuite() { for (auto& e : m_testField) { e.Run(); saveAnalysis(); } }
 
 protected: // logistical setups
-	Suite() = default;
 	
 	void setPriority(int p)     { m_priority = p; }
-	void setName(std::string n) { m_name = n; }
+	void setName(const std::string& n) { m_name = n; }
 
 	void populateTestCases(std::initializer_list<TestCase> list) 
 	{ for (auto& e : list) m_testField.push_back(e); }

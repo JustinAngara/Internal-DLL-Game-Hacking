@@ -49,7 +49,8 @@ std::string Suite::buildAnalysis(bool useColor)
     auto rule = [&] { os << '+' << std::string(inner + 1, '-') << "+\n"; };
 
     auto clip = [](std::string s, int w) {
-        if (static_cast<int>(s.size()) > w - 1) s = s.substr(0, w - 4) + "...";
+        if (static_cast<int>(s.size()) > w - 1)
+            s.replace(static_cast<size_t>(w - 4), std::string::npos, "...");
         return s;
         };
 

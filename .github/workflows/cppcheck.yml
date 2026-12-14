@@ -1,0 +1,25 @@
+name: Cppcheck Static Analysis
+
+on:
+  pull_request: {}
+  push:
+    branches: [ main, TestSuite ]
+
+jobs:
+  cppcheck:
+    name: Cppcheck Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4
+
+      - name: Install Cppcheck
+        run: sudo apt-get update && sudo apt-get install -y cppcheck
+
+      - name: Run Cppcheck
+        run: |
+          cppcheck --enable=warning,performance,portability \
+            --force \
+            --inline-suppr \
+            -i AntiCheatTester/ext \
+            --error-exitcode=1 \
+            .

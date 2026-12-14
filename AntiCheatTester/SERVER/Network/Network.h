@@ -20,5 +20,5 @@ public:
 		json        body;
 	};
 
-	int SendData(Data d);
+	int SendData(const Data& d);
 };

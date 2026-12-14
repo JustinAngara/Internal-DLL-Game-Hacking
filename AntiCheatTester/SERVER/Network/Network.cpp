@@ -6,7 +6,7 @@
 //	return 0;
 //}
 
-int Network::SendData(Data d)
+int Network::SendData(const Data& d)
 {
 	return 1;
 }

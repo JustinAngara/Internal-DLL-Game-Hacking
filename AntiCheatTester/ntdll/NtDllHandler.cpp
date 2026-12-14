@@ -9,7 +9,9 @@ int* NT::GetProcList()
     ULONG procListSize = 0;
 
     NtQuerySystemInformation(SystemProcessInformation, procList, procListSize, &procListSize);
-    procList = (int*)realloc(procList, procListSize);
+    int* resized = (int*)realloc(procList, procListSize);
+    if (!resized) { free(procList); return NULL; }   // on failure the original is freed, not leaked
+    procList = resized;
     NtQuerySystemInformation(SystemProcessInformation, procList, procListSize, &procListSize);
 
     return procList;
@@ -21,7 +23,9 @@ int* NT::GetDriverList()
     ULONG driverListSize = 0;
 
     NtQuerySystemInformation(SystemModuleInformation, driverList, driverListSize, &driverListSize);
-    driverList = (int*)realloc(driverList, driverListSize);
+    int* resized = (int*)realloc(driverList, driverListSize);
+    if (!resized) { free(driverList); return NULL; }   // on failure the original is freed, not leaked
+    driverList = resized;
     NtQuerySystemInformation(SystemModuleInformation, driverList, driverListSize, &driverListSize);
 
     return driverList;

@@ -14,7 +14,7 @@ enum class SEVERITY
 class LogBucket 
 {
 public:
-    LogBucket(std::string name) 
+    LogBucket(const std::string& name)
              : m_name(name) {}
 
     bool isReadyToPublish() const { return m_isReadyToPublish; }

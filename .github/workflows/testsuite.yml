@@ -34,6 +34,8 @@ jobs:
       - name: Run TestSuite
         working-directory: out/build/x64-release
         shell: pwsh
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           $sw = [System.Diagnostics.Stopwatch]::StartNew()
           ./TestSuite.exe --report | Tee-Object -FilePath test_output.txt
@@ -107,7 +109,8 @@ jobs:
             }
           }
 
-          $shortSha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA.Substring(0, 7) } else { "local" }
+          $sha = if ($env:HEAD_SHA) { $env:HEAD_SHA } else { $env:GITHUB_SHA }
+          $shortSha = if ($sha) { $sha.Substring(0, 7) } else { "local" }
           $banner = if ($testExit -eq 0 -and $allFailed -eq 0) {
             "## 🚀 TestSuite Report — ✅ ALL PASSED ($allPassed/$allTotal)"
           } else {
@@ -115,6 +118,7 @@ jobs:
           }
 
           $md = [System.Collections.Generic.List[string]]::new()
+          $md.Add("<!-- testsuite-report -->")
           $md.Add($banner)
           $md.Add("")
           $md.Add("> ⏱️ **Duration:** $elapsed · 🖥️ **Runner:** Windows x64 · 🔀 **Commit:** ``$shortSha``")
@@ -136,7 +140,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr comment $env:PR_NUMBER --body-file pr_comment.md --edit-last 2>$null
-          if ($LASTEXITCODE -ne 0) {
+          $comments = gh api "repos/$env:GITHUB_REPOSITORY/issues/$env:PR_NUMBER/comments" | ConvertFrom-Json
+          $existing = $comments | Where-Object { $_.body -like "*<!-- testsuite-report -->*" } | Select-Object -First 1
+
+          if ($existing) {
+            gh api "repos/$env:GITHUB_REPOSITORY/issues/comments/$($existing.id)" `
+              -X PATCH -F "body=@pr_comment.md" | Out-Null
+          } else {
             gh pr comment $env:PR_NUMBER --body-file pr_comment.md
           }

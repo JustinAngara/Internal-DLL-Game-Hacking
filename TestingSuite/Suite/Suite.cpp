@@ -120,7 +120,12 @@ std::string Suite::buildAnalysis(bool useColor)
         {
             std::string status = !e.isRan ? "UNKNOWN" : (e.isPassed ? "PASS" : "FAIL");
             os << "[" << j++ << "] " << e.name << "   (" << status << ")\n";
-            os << "    Steps:    " << (e.steps.empty()    ? std::string("(not documented)") : e.steps)    << "\n";
+            os << "    Steps:\n";
+            if (e.steps.empty())
+                os << "      (not documented)\n";
+            else
+                for (auto& step : SplitSteps(e.steps))
+                    os << "      " << step << "\n";
             os << "    Expected: " << (e.expected.empty() ? std::string("(not documented)") : e.expected) << "\n\n";
         }
     }

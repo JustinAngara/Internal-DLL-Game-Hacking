@@ -142,7 +142,7 @@ void Interactive::Browse(const std::vector<Suite*>& suites)
         const int   H  = csbi.srWindow.Bottom - csbi.srWindow.Top  + 1;
 
         const int listStart   = 3;
-        const int detailLines  = 9;                       // separator + up to 8 detail rows
+        const int detailLines  = 12;                      // separator + name + steps/expected
         const int detailStart  = (H - detailLines > listStart + 1) ? H - detailLines : listStart + 1;
         const int listH        = detailStart - listStart;
 
@@ -193,18 +193,36 @@ void Interactive::Browse(const std::vector<Suite*>& suites)
             const int maxLine = H - 1;
             const int wrapW   = W - 12;
 
-            auto emitField = [&](const std::string& label, const std::string& value)
+            auto emitWrapped = [&](const std::string& prefix, const std::string& value)
             {
-                auto wrapped = wrap(value.empty() ? "(not documented)" : value, wrapW);
+                auto wrapped = wrap(value, wrapW);
                 for (size_t i = 0; i < wrapped.size() && line <= maxLine; ++i, ++line)
                 {
-                    std::string prefix = (i == 0) ? label : std::string(label.size(), ' ');
-                    putLine(hOut, ox, (SHORT)(oy + line), W, ATTR_DEFAULT,
-                        " " + prefix + wrapped[i]);
+                    std::string lead = (i == 0) ? prefix : std::string(prefix.size(), ' ');
+                    putLine(hOut, ox, (SHORT)(oy + line), W, ATTR_DEFAULT, " " + lead + wrapped[i]);
                 }
             };
-            emitField("Steps:    ", t.steps);
-            emitField("Expected: ", t.expected);
+
+            // Steps: one numbered step per line
+            if (line <= maxLine)
+                putLine(hOut, ox, (SHORT)(oy + line++), W, ATTR_DIM, " Steps:");
+            if (t.steps.empty())
+            {
+                if (line <= maxLine)
+                    putLine(hOut, ox, (SHORT)(oy + line++), W, ATTR_DEFAULT, "   (not documented)");
+            }
+            else
+            {
+                for (auto& step : SplitSteps(t.steps))
+                {
+                    if (line > maxLine) break;
+                    emitWrapped("  ", step);
+                }
+            }
+
+            // Expected: single line (wrapped)
+            emitWrapped("Expected: ", t.expected.empty() ? "(not documented)" : t.expected);
+
             while (line <= maxLine) putLine(hOut, ox, (SHORT)(oy + line++), W, ATTR_DEFAULT, "");
         }
 

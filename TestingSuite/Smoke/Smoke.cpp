@@ -22,7 +22,8 @@ void Smoke::setup()
 			tc1104, tc1105, tc1106, tc1107, tc1108,
 			tc1109, tc1110, tc1111, tc1112,
 			tc1113, tc1114,                    // injection journeys (CreateRemoteThread)
-			tc1115, tc1116                     // injection journeys via the REAL loader
+			tc1115, tc1116,                    // injection journeys via the REAL loader
+			tc1117, tc1118, tc1119             // REAL-BINARY e2e (actual exes/dll)
 			});
 	}
 	if constexpr (CURR_PROJ & LOADER)

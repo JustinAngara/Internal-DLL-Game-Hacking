@@ -12,6 +12,7 @@
 #include "ProcessSteps.h"
 #include "InjectionSteps.h"
 #include "LoaderSteps.h"
+#include "RealBinarySteps.h"
 #include "HookSteps.h"
 #include "ObfuscationSteps.h"
 

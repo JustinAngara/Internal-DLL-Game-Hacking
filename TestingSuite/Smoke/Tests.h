@@ -177,6 +177,21 @@ inline TestCase tc1116{ tc1116_fn, "PH loader lifecycle",  "loader-delivered end
 	"1) Spawn a target; anti-cheat sees it running. 2) Confirm clean. 3) Deliver ProcessHooker.dll via the real Loader. 4) Anti-cheat detects the module. 5) Terminate and confirm gone.",
 	"Every stage holds with the cheat delivered by the actual loader engine." };
 
+// PROCESS HOOKER: REAL-BINARY e2e (actual compiled artifacts, no abstractions)
+inline bool tc1117_fn() { return PHHandler::RealArtifactsAreValidX64(); }
+inline bool tc1118_fn() { return PHHandler::RealAntiCheatLaunchesAndRuns(); }
+inline bool tc1119_fn() { return PHHandler::RealCheatInjectsIntoAntiCheat(); }
+
+inline TestCase tc1117{ tc1117_fn, "PH real artifacts",   "dll + exes valid x64",
+	"1) Load ProcessHooker.dll, AntiCheatTester.exe and Loader.exe (built next to the suite) as images and read their PE headers.",
+	"All three are valid x64 PE images (DLL vs EXE as expected)." };
+inline TestCase tc1118{ tc1118_fn, "PH real AC runs",     "anti-cheat binary runs",
+	"1) Launch the real AntiCheatTester.exe (stdout captured, stdin fed). 2) Let it initialize. 3) Read its output + process state. 4) Tear it and its child down.",
+	"The anti-cheat process stays alive, spawns its debugger child, and its anti-debug + work loops run." };
+inline TestCase tc1119{ tc1119_fn, "PH real inject -> AC", "cheat runs inside real AC",
+	"1) Launch the real AntiCheatTester.exe. 2) Inject the real ProcessHooker.dll into it (VirtualAllocEx + CreateRemoteThread + LoadLibraryW). 3) Scan its modules; read its output. 4) Tear down.",
+	"ProcessHooker.dll is mapped inside the live anti-cheat, its payload thread runs there, and the anti-cheat survives." };
+
 // LOADER: full export-table walk against this process
 inline bool tc1200_fn() { return LDHandler::ResolvedAddressMatchesWinApi(); }
 inline bool tc1201_fn() { return LDHandler::BogusModuleReturnsNull(); }

@@ -65,4 +65,10 @@ namespace PHHandler
 	bool SpoofReturnLandsInValidModule();    // spoofed return looks module-backed
 	bool SpoofReturnIsStableAcrossCalls();   // spoof target is deterministic
 	bool PolymorphicMutatesFunction();       // engine rewrites a function's bytes
+
+	// REAL-BINARY e2e -- drive the actual compiled artifacts (no abstractions):
+	// launch AntiCheatTester.exe, inject the real ProcessHooker.dll into it.
+	bool RealArtifactsAreValidX64();         // dll + both exes are valid x64 images
+	bool RealAntiCheatLaunchesAndRuns();     // the anti-cheat binary runs and anti-debugs
+	bool RealCheatInjectsIntoAntiCheat();    // real cheat mapped + running inside the real anti-cheat
 }

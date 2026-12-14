@@ -391,3 +391,58 @@ bool PHHandler::PolymorphicMutatesFunction()
 	// preserving would crash the process, so behavior preservation is out of scope here.
 	return mutateOk && after != before;
 }
+
+// ---------------------------------------------------------------- REAL-BINARY e2e
+// These launch the ACTUAL AntiCheatTester.exe and inject the ACTUAL
+// ProcessHooker.dll -- no linked product code, no in-process stand-in.
+bool PHHandler::RealArtifactsAreValidX64()
+{
+	return Steps::Bin::ValidImage(Steps::Injection::DllPathNextToSelf(), /*needDll*/ true)
+	    && Steps::Bin::ValidImage(Steps::Bin::PathNextToSelf(L"AntiCheatTester.exe"), false)
+	    && Steps::Bin::ValidImage(Steps::Bin::PathNextToSelf(L"Loader.exe"), false);
+}
+
+bool PHHandler::RealAntiCheatLaunchesAndRuns()
+{
+	Steps::Bin::AcProc ac = Steps::Bin::LaunchAntiCheat();
+	if (!ac.ok) return false;
+
+	for (int i = 0; i < 8; ++i) { Steps::Bin::Feed(ac); Sleep(400); }
+	const bool        alive = Steps::Bin::Alive(ac);
+	const int         count = Steps::Bin::CountByName(L"AntiCheatTester.exe");
+	const std::string out   = Steps::Bin::ReadOutput(ac);
+	Steps::Bin::Teardown(ac);
+
+	const bool antiDbg = out.find("being debugged") != std::string::npos
+	                  || out.find("DEBUGGER PRESENT") != std::string::npos;
+	const bool ticked  = out.find("this is my tick") != std::string::npos;
+	const bool child   = out.find("created child proc") != std::string::npos || count >= 2;
+	return alive && antiDbg && ticked && child;
+}
+
+bool PHHandler::RealCheatInjectsIntoAntiCheat()
+{
+	Steps::Bin::AcProc ac = Steps::Bin::LaunchAntiCheat();
+	if (!ac.ok) return false;
+
+	for (int i = 0; i < 5; ++i) { Steps::Bin::Feed(ac); Sleep(400); }   // let the anti-cheat initialize
+
+	const std::wstring dll = Steps::Injection::DllPathNextToSelf();
+	const bool injected = Steps::Injection::Inject(ac.pi.hProcess, dll);
+
+	bool mapped = false;
+	for (int i = 0; i < 12 && !mapped; ++i)
+	{
+		mapped = Steps::Process::HasModule(ac.pi.dwProcessId, L"ProcessHooker.dll");
+		Steps::Bin::Feed(ac); Sleep(400);
+	}
+
+	for (int i = 0; i < 4; ++i) { Steps::Bin::Feed(ac); Sleep(400); }   // let the cheat's DllMain thread run
+	const std::string out = Steps::Bin::ReadOutput(ac);
+	const bool payloadRan = out.find("counter strike thread") != std::string::npos;
+	const bool survived   = Steps::Bin::Alive(ac);
+	Steps::Bin::Teardown(ac);
+
+	// the real cheat is mapped into the real anti-cheat and its payload is running
+	return injected && mapped && payloadRan && survived;
+}

@@ -1,0 +1,16 @@
+name: Semgrep Static Analysis
+
+on:
+  pull_request: {}
+  push:
+    branches: [ main, TestSuite ]
+
+jobs:
+  semgrep:
+    name: Semgrep Scan
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config auto --error

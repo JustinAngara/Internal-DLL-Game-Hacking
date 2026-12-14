@@ -12,13 +12,14 @@ public: // constructors, getters, setters
 	virtual ~Suite() = default;
 	
 	virtual void setup() = 0;
-	void printAnalysis();
 	
+	void printAnalysis();
+	void saveAnalysis();
+
 	std::string getName() { return m_name; }
 	int getPriority()     { return m_priority; }
 	
-	void runSuite() 
-	{ for (auto& e : m_testField) e.Run(); }
+	void runSuite() { for (auto& e : m_testField) { e.Run(); saveAnalysis(); } }
 
 protected: // logistical setups
 	Suite() = default;
@@ -34,11 +35,15 @@ private: // logistics
 	std::string m_name;
 	int         m_priority;
 	bool        m_shouldRun;
-	
+	std::string m_analysisOutput{ "NOT_ANALYZED_YET" };
+
 private: // pure testing analysis
 	int m_failures;
 	int m_passed;
 	int m_numOfTests;
 	std::vector<TestCase> m_testField;
+
+	void doAnalysis();
+	std::string buildAnalysis(bool useColor);
 
 };

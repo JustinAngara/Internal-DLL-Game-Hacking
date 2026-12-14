@@ -12,8 +12,11 @@ void Runner::Run()
 
 	s.runSuite();
 	sm.runSuite();
+	r.runSuite();
+
+
 	
-	s.printAnalysis();
+	s.saveAnalysis();
 	sm.printAnalysis();
 	r.printAnalysis();
 }

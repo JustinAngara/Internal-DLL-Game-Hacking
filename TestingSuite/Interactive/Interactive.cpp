@@ -41,7 +41,7 @@ namespace
     {
         if (width <= 0) return;
         std::string s = text;
-        if ((int)s.size() > width) s = s.substr(0, width);
+        if (static_cast<int>(s.size()) > width) s.resize(static_cast<size_t>(width));
         s.resize(width, ' ');
 
         COORD c{ x, y };

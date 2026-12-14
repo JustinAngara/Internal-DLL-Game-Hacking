@@ -1,4 +1,5 @@
 #include "ProcessHookerHandler.h"
+#include "../Steps/Steps.h"
 
 #include <Windows.h>
 #include <TlHelp32.h>
@@ -23,55 +24,25 @@
 
 #pragma intrinsic(_ReturnAddress)
 
-// ---------------------------------------------------------------- math
-bool PHHandler::Vec3ConstructsAndRuns()
-{
-	using Math::Vec3;
-	Vec3 a{ 1.0f, 2.0f, 3.0f };
-	Vec3 b{ 4.0f, 5.0f, 6.0f };
-	Vec3 sum = a + b, diff = a - b, scl = a * 2.0f;
-	a += b; a -= b;
-	(void)sum; (void)diff; (void)scl;
-	return true;   // Vec3 exposes no accessors; this proves the inline paths link and run
-}
+// ---------------------------------------------------------------- math (via Steps::Vec)
+bool PHHandler::Vec3ConstructsAndRuns()     { return Steps::Vec::RunVec3Ops(); }
+bool PHHandler::Vec3AddIsCommutativeShape() { return Steps::Vec::RunVec3Ops(); }
+bool PHHandler::Vec3NormalizeRuns()         { return Steps::Vec::RunNormalize(); }
+bool PHHandler::Vec3CalcAngleRuns()         { return Steps::Vec::RunCalcAngle(); }
 
-bool PHHandler::Vec3AddIsCommutativeShape()
-{
-	using Math::Vec3;
-	Vec3 a{ 1.5f, -2.0f, 0.25f }, b{ -0.5f, 4.0f, 8.0f };
-	Vec3 ab = a + b, ba = b + a;
-	(void)ab; (void)ba;
-	return true;
-}
-
-bool PHHandler::Vec3NormalizeRuns()
-{
-	Math::Vec3 v{ 275.0f, 95.0f, 0.0f };
-	v.Normalize();
-	return true;
-}
-
-bool PHHandler::Vec3CalcAngleRuns()
-{
-	Math::Vec3 v{}, src{ 0.0f, 0.0f, 0.0f }, dst{ 10.0f, 10.0f, 0.0f };
-	Math::Vec3 angle = v.CalcAngle(src, dst);
-	(void)angle;
-	return true;
-}
-
-// ---------------------------------------------------------------- memory
-bool PHHandler::MemoryNopConstantIs0x90() { return Memory::NOP == 0x90; }
+// ---------------------------------------------------------------- memory (via Steps::Mem)
+bool PHHandler::MemoryNopConstantIs0x90() { return Steps::Mem::NopConstant() == 0x90; }
 
 bool PHHandler::GetModuleBaseMatchesWinApi()
 {
-	uintptr_t viaSdk = Memory::GetModuleBase("kernel32.dll");
+	uintptr_t viaSdk = Steps::Mem::ModuleBase("kernel32.dll");
 	uintptr_t viaApi = reinterpret_cast<uintptr_t>(GetModuleHandleA("kernel32.dll"));
 	return viaSdk != 0 && viaSdk == viaApi;
 }
 
 bool PHHandler::GetModuleBaseBogusIsZero()
 {
-	return Memory::GetModuleBase("no_such_module_xyz.dll") == 0;
+	return Steps::Mem::ModuleBase("no_such_module_xyz.dll") == 0;
 }
 
 bool PHHandler::GetProcIdFindsSelf()
@@ -80,30 +51,30 @@ bool PHHandler::GetProcIdFindsSelf()
 	GetModuleFileNameW(nullptr, path, MAX_PATH);
 	const wchar_t* name = wcsrchr(path, L'\\');
 	name = name ? name + 1 : path;
-	return Memory::GetProcId(name) == GetCurrentProcessId();
+	return Steps::Mem::ProcId(name) == GetCurrentProcessId();
 }
 
 bool PHHandler::GetProcIdBogusIsZero()
 {
-	return Memory::GetProcId(L"no_such_process_xyz.exe") == 0;
+	return Steps::Mem::ProcId(L"no_such_process_xyz.exe") == 0;
 }
 
 bool PHHandler::GetNtHeadersValidSignature()
 {
 	PVOID base = reinterpret_cast<PVOID>(GetModuleHandleW(L"kernel32.dll"));
-	PIMAGE_NT_HEADERS nt = Memory::GetNTHeaders(base);
+	PIMAGE_NT_HEADERS nt = Steps::Mem::NtHeaders(base);
 	return nt && nt->Signature == IMAGE_NT_SIGNATURE;
 }
 
 bool PHHandler::GetNtHeadersNullIsNull()
 {
-	return Memory::GetNTHeaders(nullptr) == nullptr;
+	return Steps::Mem::NtHeaders(nullptr) == nullptr;
 }
 
 bool PHHandler::NopFillsWith0x90()
 {
 	BYTE buf[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
-	Memory::Nop(buf, sizeof(buf));
+	Steps::Mem::NopFill(buf, sizeof(buf));
 	for (BYTE b : buf) if (b != 0x90) return false;
 	return true;
 }
@@ -112,47 +83,47 @@ bool PHHandler::PatchCopiesBytes()
 {
 	BYTE dst[4] = { 0, 0, 0, 0 };
 	BYTE src[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-	Memory::Patch(dst, src, sizeof(dst));
+	Steps::Mem::PatchBytes(dst, src, sizeof(dst));
 	return memcmp(dst, src, sizeof(dst)) == 0;
 }
 
-// ---------------------------------------------------------------- pattern scan
+// ---------------------------------------------------------------- pattern scan (via Steps::Pattern)
 bool PHHandler::PatternToBytesBasic()
 {
-	auto b = PatternScan::PatternToBytes("48 8B 05");
+	auto b = Steps::Pattern::ToBytes("48 8B 05");
 	return b.size() == 3 && b[0] == 0x48 && b[1] == 0x8B && b[2] == 0x05;
 }
 
 bool PHHandler::PatternToBytesWildcardMixed()
 {
-	auto b = PatternScan::PatternToBytes("48 ? 8B ?? 90");
+	auto b = Steps::Pattern::ToBytes("48 ? 8B ?? 90");
 	return b.size() == 5
 		&& b[0] == 0x48 && b[1] == -1 && b[2] == 0x8B && b[3] == -1 && b[4] == 0x90;
 }
 
 bool PHHandler::PatternToBytesEmpty()
 {
-	return PatternScan::PatternToBytes("").empty();
+	return Steps::Pattern::ToBytes("").empty();
 }
 
 bool PHHandler::ScanFindsMzAtModuleBase()
 {
 	// every PE starts with "MZ" (0x4D 0x5A), so this must match at the base
-	uintptr_t base = Memory::GetModuleBase("kernel32.dll");
-	uintptr_t hit  = PatternScan::Scan("kernel32.dll", "4D 5A");
+	uintptr_t base = Steps::Mem::ModuleBase("kernel32.dll");
+	uintptr_t hit  = Steps::Pattern::Scan("kernel32.dll", "4D 5A");
 	return base != 0 && hit == base;
 }
 
 bool PHHandler::ScanWildcardMatchesBase()
 {
-	uintptr_t base = Memory::GetModuleBase("kernel32.dll");
-	uintptr_t hit  = PatternScan::Scan("kernel32.dll", "4D ?? ");
+	uintptr_t base = Steps::Mem::ModuleBase("kernel32.dll");
+	uintptr_t hit  = Steps::Pattern::Scan("kernel32.dll", "4D ?? ");
 	return base != 0 && hit == base;
 }
 
 bool PHHandler::ScanBogusModuleIsZero()
 {
-	return PatternScan::Scan("no_such_module_xyz.dll", "4D 5A") == 0;
+	return Steps::Pattern::Scan("no_such_module_xyz.dll", "4D 5A") == 0;
 }
 
 bool PHHandler::FindDmaResolvesOneLevel()
@@ -160,7 +131,7 @@ bool PHHandler::FindDmaResolvesOneLevel()
 	volatile uintptr_t leaf = 0xDEAD;
 	uintptr_t mid = reinterpret_cast<uintptr_t>(&leaf);
 	// one deref of &mid yields the value stored there, which is &leaf
-	return PatternScan::FindDMAAddy(reinterpret_cast<uintptr_t>(&mid), { 0 })
+	return Steps::Pattern::FindChain(reinterpret_cast<uintptr_t>(&mid), { 0 })
 		== reinterpret_cast<uintptr_t>(&leaf);
 }
 
@@ -169,26 +140,25 @@ bool PHHandler::FindDmaResolvesTwoLevel()
 	uintptr_t leaf = 0xDEAD;
 	uintptr_t mid  = reinterpret_cast<uintptr_t>(&leaf);
 	// two derefs: &mid -> &leaf -> leaf value
-	return PatternScan::FindDMAAddy(reinterpret_cast<uintptr_t>(&mid), { 0, 0 }) == 0xDEAD;
+	return Steps::Pattern::FindChain(reinterpret_cast<uintptr_t>(&mid), { 0, 0 }) == 0xDEAD;
 }
 
-// ---------------------------------------------------------------- string helpers
+// ---------------------------------------------------------------- string helpers (via Steps::Str)
 bool PHHandler::HelperAsciiRoundTrip()
 {
-	std::string in = "hello world";
-	return Helper::wstr2str(Helper::str2wstr(in)) == in;
+	return Steps::Str::RoundTrips("hello world");
 }
 
 bool PHHandler::HelperUnicodeRoundTrip()
 {
 	std::string in = "caf\xC3\xA9";   // "café" in UTF-8
-	std::wstring w = Helper::str2wstr(in);
-	return w.size() == 4 && Helper::wstr2str(w) == in;
+	std::wstring w = Steps::Str::ToWide(in);
+	return w.size() == 4 && Steps::Str::ToNarrow(w) == in;
 }
 
 bool PHHandler::HelperEmptyRoundTrip()
 {
-	return Helper::str2wstr("").empty() && Helper::wstr2str(L"").empty();
+	return Steps::Str::ToWide("").empty() && Steps::Str::ToNarrow(L"").empty();
 }
 
 // ---------------------------------------------------------------- logger
@@ -197,7 +167,7 @@ bool PHHandler::LoggerWritesEntry()
 	wchar_t dir[MAX_PATH]{};
 	GetTempPathW(MAX_PATH, dir);
 	std::wstring wpath = std::wstring(dir) + L"ce_logger_smoke.log";
-	std::string  path  = Helper::wstr2str(wpath);
+	std::string  path  = Steps::Str::ToNarrow(wpath);
 
 	DeleteFileW(wpath.c_str());
 	Logger::SetFileName(path);
@@ -223,18 +193,9 @@ bool PHHandler::LoggerWritesEntry()
 }
 
 // ---------------------------------------------------------------- ProcessHooker.dll
-static std::wstring DllPathNextToSelf()
-{
-	wchar_t path[MAX_PATH]{};
-	GetModuleFileNameW(nullptr, path, MAX_PATH);
-	std::wstring s = path;
-	size_t slash = s.find_last_of(L"\\/");
-	return (slash == std::wstring::npos ? L"" : s.substr(0, slash + 1)) + L"ProcessHooker.dll";
-}
-
 bool PHHandler::DllImageIsValidX64Dll()
 {
-	std::wstring dll = DllPathNextToSelf();
+	std::wstring dll = Steps::Injection::DllPathNextToSelf();
 	if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
 
 	// map the image only; DONT_RESOLVE_DLL_REFERENCES skips DllMain, so the
@@ -242,7 +203,7 @@ bool PHHandler::DllImageIsValidX64Dll()
 	HMODULE h = LoadLibraryExW(dll.c_str(), nullptr, DONT_RESOLVE_DLL_REFERENCES);
 	if (!h) return false;
 
-	PIMAGE_NT_HEADERS nt = Memory::GetNTHeaders(reinterpret_cast<PVOID>(h));
+	PIMAGE_NT_HEADERS nt = Steps::Mem::NtHeaders(reinterpret_cast<PVOID>(h));
 	const bool ok = nt
 		&& nt->Signature == IMAGE_NT_SIGNATURE
 		&& (nt->FileHeader.Characteristics & IMAGE_FILE_DLL)
@@ -252,74 +213,100 @@ bool PHHandler::DllImageIsValidX64Dll()
 	return ok;
 }
 
-static bool ProcessHasModule(DWORD pid, const wchar_t* moduleName)
-{
-	HANDLE snap = INVALID_HANDLE_VALUE;
-	for (int tries = 0; tries < 10; ++tries)
-	{
-		snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
-		if (snap != INVALID_HANDLE_VALUE) break;
-		if (GetLastError() != ERROR_BAD_LENGTH) break;
-	}
-	if (snap == INVALID_HANDLE_VALUE) return false;
-
-	MODULEENTRY32W me{}; me.dwSize = sizeof(me);
-	bool found = false;
-	if (Module32FirstW(snap, &me))
-	{
-		do
-		{
-			if (_wcsicmp(me.szModule, moduleName) == 0) { found = true; break; }
-		} while (Module32NextW(snap, &me));
-	}
-	CloseHandle(snap);
-	return found;
-}
-
 bool PHHandler::DllInjectsIntoProcess()
 {
-	std::wstring dll = DllPathNextToSelf();
+	std::wstring dll = Steps::Injection::DllPathNextToSelf();
 	if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
 
-	// throwaway host: a windowless, short-lived process we fully own and kill
-	wchar_t cmd[] = L"cmd.exe /c ping -n 30 127.0.0.1 > nul";
-	STARTUPINFOW si{}; si.cb = sizeof(si);
-	PROCESS_INFORMATION pi{};
-	if (!CreateProcessW(nullptr, cmd, nullptr, nullptr, FALSE,
-		CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
-		return false;
+	PROCESS_INFORMATION pi;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
 
-	bool ok = false;
-	const SIZE_T bytes = (dll.size() + 1) * sizeof(wchar_t);
-	void* remote = VirtualAllocEx(pi.hProcess, nullptr, bytes, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+	bool ok = Steps::Injection::Inject(pi.hProcess, dll)
+	       && Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
 
-	if (remote && WriteProcessMemory(pi.hProcess, remote, dll.c_str(), bytes, nullptr))
-	{
-		// kernel32 is mapped at the same base in every process this session,
-		// so LoadLibraryW's address is valid as a remote thread start routine
-		auto loadLib = reinterpret_cast<LPTHREAD_START_ROUTINE>(
-			GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "LoadLibraryW"));
-
-		HANDLE rt = loadLib
-			? CreateRemoteThread(pi.hProcess, nullptr, 0, loadLib, remote, 0, nullptr)
-			: nullptr;
-
-		if (rt)
-		{
-			// LoadLibraryW returns once DllMain returns (it does not wait on the
-			// spawned cheat thread), so the module is mapped by the time we poll
-			WaitForSingleObject(rt, 5000);
-			CloseHandle(rt);
-			ok = ProcessHasModule(pi.dwProcessId, L"ProcessHooker.dll");
-		}
-	}
-
-	if (remote) VirtualFreeEx(pi.hProcess, remote, 0, MEM_RELEASE);
-	TerminateProcess(pi.hProcess, 0);
-	WaitForSingleObject(pi.hProcess, 2000);
-	CloseHandle(pi.hThread);
-	CloseHandle(pi.hProcess);
+	Steps::Process::Kill(pi);
 	return ok;
+}
+
+// Journey: spawn a clean target, inject the cheat, have the anti-cheat's module
+// scan find it, then clean up. Owned by ProcessHooker: the behaviour under test
+// is the cheat getting in and being observable.
+bool PHHandler::InjectThenAntiCheatDetects()
+{
+	std::wstring dll = Steps::Injection::DllPathNextToSelf();
+	if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+
+	PROCESS_INFORMATION pi;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
+	if (!Steps::Process::WaitUntilModulesReady(pi.dwProcessId)) { Steps::Process::Kill(pi); return false; }
+
+	const bool cleanBefore = !Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+	const bool injected    =  Steps::Injection::Inject(pi.hProcess, dll);
+	const bool detected    =  Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+
+	Steps::Process::Kill(pi);
+	return cleanBefore && injected && detected;
+}
+
+// Journey: the full cheat lifecycle, asserting each stage.
+bool PHHandler::FullCheatLifecycle()
+{
+	std::wstring dll = Steps::Injection::DllPathNextToSelf();
+	if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+
+	PROCESS_INFORMATION pi;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
+	if (!Steps::Process::WaitUntilModulesReady(pi.dwProcessId)) { Steps::Process::Kill(pi); return false; }
+
+	const bool seenAlive   =  Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+	const bool cleanBefore = !Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+	const bool injected    =  Steps::Injection::Inject(pi.hProcess, dll);
+	const bool detected    =  Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+
+	Steps::Process::Kill(pi);
+	const bool goneAfter   = !Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+
+	return seenAlive && cleanBefore && injected && detected && goneAfter;
+}
+
+// Journey: the cheat is delivered by the REAL Loader (StartRoutine +
+// NtCreateThreadEx), then the anti-cheat's module scan catches it.
+bool PHHandler::LoaderInjectsThenAntiCheatDetects()
+{
+	std::wstring dll = Steps::Injection::DllPathNextToSelf();
+	if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+
+	PROCESS_INFORMATION pi;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
+	if (!Steps::Process::WaitUntilModulesReady(pi.dwProcessId)) { Steps::Process::Kill(pi); return false; }
+
+	const bool cleanBefore = !Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+	const bool loaded      =  Steps::Loader::InjectOk(pi.hProcess, dll);   // the actual loader
+	const bool detected    =  Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+
+	Steps::Process::Kill(pi);
+	return cleanBefore && loaded && detected;
+}
+
+// Journey: full lifecycle, delivered end to end by the real Loader.
+bool PHHandler::LoaderInjectFullLifecycle()
+{
+	std::wstring dll = Steps::Injection::DllPathNextToSelf();
+	if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+
+	PROCESS_INFORMATION pi;
+	if (!Steps::Process::SpawnThrowaway(pi)) return false;
+	if (!Steps::Process::WaitUntilModulesReady(pi.dwProcessId)) { Steps::Process::Kill(pi); return false; }
+
+	const bool seenAlive   =  Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+	const bool cleanBefore = !Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+	const bool loaded      =  Steps::Loader::InjectOk(pi.hProcess, dll);
+	const bool detected    =  Steps::Process::HasModule(pi.dwProcessId, L"ProcessHooker.dll");
+
+	Steps::Process::Kill(pi);
+	const bool goneAfter   = !Steps::Process::AntiCheatSeesPid(pi.dwProcessId);
+
+	return seenAlive && cleanBefore && loaded && detected && goneAfter;
 }
 
 // ---------------------------------------------------------------- obfuscation
@@ -341,11 +328,11 @@ bool PHHandler::SpoofReturnChangesReturnAddress()
 
 bool PHHandler::SpoofReturnLandsInValidModule()
 {
-	g_recordedRet = 0;
-	SpoofRet s; s.Run(RecordReturnAddress);
-	// the point of the spoof: the return address the callee observes is backed by
-	// a real loaded module, defeating a naive "return address must be module-backed" scan
-	return g_recordedRet != 0 && Test::Utils::IsInValidMemoryRegion(g_recordedRet);
+	// composed from the reusable obfuscation step: the spoofed return address the
+	// callee observes is backed by a real module, defeating a naive
+	// "return address must be module-backed" scan
+	uintptr_t ret = Steps::Obf::SpoofedReturnAddress();
+	return ret != 0 && Steps::Obf::IsModuleBacked(ret);
 }
 
 bool PHHandler::SpoofReturnIsStableAcrossCalls()

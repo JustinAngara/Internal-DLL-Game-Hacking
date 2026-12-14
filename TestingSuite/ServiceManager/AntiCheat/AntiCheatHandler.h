@@ -69,4 +69,11 @@ namespace ACHandler
 	// server (implemented in AntiCheatNetwork.cpp)
 	bool ServerAcceptsValidJson();
 	bool ServerRejectsMalformedJson();
+
+	// detection scenarios (cheat tampers, anti-cheat detects/heals) -- owned by
+	// the anti-cheat because the behaviour under test is its detection/restore
+	bool InlineHookDetectedAndRestored();
+	bool CleanFunctionNotFlagged();
+	bool PatchAllRestoresTamper();
+	bool ProcessAppearsThenExits();
 }

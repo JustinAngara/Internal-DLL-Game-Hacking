@@ -8,7 +8,7 @@
 // Text with no numbered markers comes back as a single entry.
 inline std::vector<std::string> SplitSteps(const std::string& s)
 {
-	auto trim = [](std::string t)
+	auto trim = [](const std::string& t)
 	{
 		size_t a = t.find_first_not_of(" \t");
 		size_t b = t.find_last_not_of(" \t");

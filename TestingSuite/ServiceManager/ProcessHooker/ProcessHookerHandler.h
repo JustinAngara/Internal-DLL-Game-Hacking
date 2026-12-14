@@ -51,6 +51,15 @@ namespace PHHandler
 	bool DllImageIsValidX64Dll();   // maps the image WITHOUT running DllMain
 	bool DllInjectsIntoProcess();   // real LoadLibrary injection into a throwaway process
 
+	// cheat journeys (composed from the reusable steps) -- owned by ProcessHooker
+	// because the behaviour under test is the cheat getting in / being observable
+	bool InjectThenAntiCheatDetects();
+	bool FullCheatLifecycle();
+
+	// cheat journeys driven by the REAL Loader (StartRoutine injection engine)
+	bool LoaderInjectsThenAntiCheatDetects();
+	bool LoaderInjectFullLifecycle();
+
 	// obfuscation (exercised in-process, with real assertions)
 	bool SpoofReturnChangesReturnAddress();  // callee sees a rewritten return address
 	bool SpoofReturnLandsInValidModule();    // spoofed return looks module-backed

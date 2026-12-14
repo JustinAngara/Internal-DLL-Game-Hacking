@@ -78,6 +78,25 @@ inline TestCase tc1013{ tc1013_fn, "AC server bad JSON",   "POST returns 400",
 	"1) Ensure the listener is up. 2) POST a malformed JSON body.",
 	"Server responds with PAYLOAD_MALFORMED (400)." };
 
+// ANTI CHEAT: detection scenarios (cheat tampers/spawns, anti-cheat detects)
+inline bool tc1014_fn() { return ACHandler::InlineHookDetectedAndRestored(); }
+inline bool tc1015_fn() { return ACHandler::CleanFunctionNotFlagged(); }
+inline bool tc1016_fn() { return ACHandler::PatchAllRestoresTamper(); }
+inline bool tc1017_fn() { return ACHandler::ProcessAppearsThenExits(); }
+
+inline TestCase tc1014{ tc1014_fn, "AC hook detect+heal",  "ScanPatch restores tamper",
+	"1) Save an ntdll export's prologue. 2) The cheat overwrites it with an inline-hook pattern. 3) Confirm it changed. 4) Call MemoryPatcher::ScanPatch. 5) Compare bytes (force-restore on miss).",
+	"The anti-cheat detects the tamper and restores the original prologue." };
+inline TestCase tc1015{ tc1015_fn, "AC clean not flagged", "untampered left alone",
+	"1) Snapshot an untampered ntdll export. 2) Call ScanPatch on it. 3) Compare bytes.",
+	"A clean function is left unchanged (no false positive)." };
+inline TestCase tc1016{ tc1016_fn, "AC PatchAll heals",    "full sweep restores tamper",
+	"1) Tamper an ntdll export. 2) Call MemoryPatcher::PatchAll() (full sweep). 3) Compare bytes.",
+	"PatchAll restores the tampered export." };
+inline TestCase tc1017{ tc1017_fn, "AC process watch",     "seen alive then gone",
+	"1) Spawn a windowless target. 2) Enumerate processes and look for its PID. 3) Terminate it. 4) Enumerate again.",
+	"The anti-cheat sees the process while alive and no longer after it exits." };
+
 // PROCESS HOOKER (ProcessHooker): live module + file + DLL flows
 inline bool tc1100_fn() { return PHHandler::Vec3AddIsCommutativeShape(); }
 inline bool tc1101_fn() { return PHHandler::ScanFindsMzAtModuleBase(); }
@@ -136,6 +155,28 @@ inline TestCase tc1112{ tc1112_fn, "PH polymorph mutates", "engine rewrites byte
 	"1) Hash a target function's bytes. 2) Run CPolymorphic via SafeMutate (SEH-guarded). 3) Re-hash. (Code is not re-executed.)",
 	"Mutation completes without faulting and the byte-hash changes." };
 
+// PROCESS HOOKER: injection journeys (the cheat getting in, end to end)
+inline bool tc1113_fn() { return PHHandler::InjectThenAntiCheatDetects(); }
+inline bool tc1114_fn() { return PHHandler::FullCheatLifecycle(); }
+
+inline TestCase tc1113{ tc1113_fn, "PH inject -> detect",  "cheat module found in target",
+	"1) Spawn a clean target. 2) Confirm ProcessHooker.dll is not loaded in it. 3) Inject the DLL (VirtualAllocEx + CreateRemoteThread + LoadLibraryW). 4) Scan the target's modules. 5) Terminate it.",
+	"Baseline clean, injection succeeds, and the anti-cheat finds ProcessHooker.dll mapped in the target." };
+inline TestCase tc1114{ tc1114_fn, "PH full lifecycle",    "run, inject, detect, gone",
+	"1) Spawn a target and confirm the anti-cheat sees it running. 2) Confirm it is clean. 3) Inject ProcessHooker.dll. 4) Detect the cheat module in it. 5) Terminate and confirm it is gone from the process list.",
+	"Every stage holds: running -> clean -> injected -> detected -> terminated and gone." };
+
+// PROCESS HOOKER: delivery by the REAL Loader (StartRoutine engine)
+inline bool tc1115_fn() { return PHHandler::LoaderInjectsThenAntiCheatDetects(); }
+inline bool tc1116_fn() { return PHHandler::LoaderInjectFullLifecycle(); }
+
+inline TestCase tc1115{ tc1115_fn, "PH loader inject",     "StartRoutine delivers cheat",
+	"1) Spawn a clean target. 2) Confirm ProcessHooker.dll is absent. 3) Deliver it with the real Loader (StartRoutine + NtCreateThreadEx: alloc path, resolve LoadLibraryW in the target, run the remote thread). 4) Scan the target's modules. 5) Terminate.",
+	"The loader reports success and the anti-cheat finds ProcessHooker.dll mapped in the target." };
+inline TestCase tc1116{ tc1116_fn, "PH loader lifecycle",  "loader-delivered end to end",
+	"1) Spawn a target; anti-cheat sees it running. 2) Confirm clean. 3) Deliver ProcessHooker.dll via the real Loader. 4) Anti-cheat detects the module. 5) Terminate and confirm gone.",
+	"Every stage holds with the cheat delivered by the actual loader engine." };
+
 // LOADER: full export-table walk against this process
 inline bool tc1200_fn() { return LDHandler::ResolvedAddressMatchesWinApi(); }
 inline bool tc1201_fn() { return LDHandler::BogusModuleReturnsNull(); }
@@ -146,3 +187,9 @@ inline TestCase tc1200{ tc1200_fn, "LD export walk",   "parsed addr matches WinA
 inline TestCase tc1201{ tc1201_fn, "LD missing module","walk handles absent module",
 	"1) Run the export walk against a non-existent module.",
 	"Resolver returns null without faulting." };
+
+// LOADER: resolve an export inside another live process
+inline bool tc1202_fn() { return LDHandler::ResolvesExportInRemoteProcess(); }
+inline TestCase tc1202{ tc1202_fn, "LD remote resolve", "export found in live target",
+	"1) Spawn a live target. 2) Use the loader's GetProcAddressEx to resolve kernel32!LoadLibraryW inside the TARGET's address space. 3) Compare to the local address. 4) Terminate.",
+	"The export resolves in the remote process and matches the local kernel32 address." };

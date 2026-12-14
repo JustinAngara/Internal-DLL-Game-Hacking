@@ -5,7 +5,7 @@ void Regression::setup()
 {
 	if constexpr (CURR_PROJ & ANTI_CHEAT)
 	{
-		populateTestCases({ tc2000, tc2001 });
+		populateTestCases({ tc2000, tc2001, tc2002 });
 	}
 	if constexpr (CURR_PROJ & CHEAT_ENG)
 	{

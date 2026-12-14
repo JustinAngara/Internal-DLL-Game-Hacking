@@ -6,7 +6,6 @@
 #include "../Sanity/Sanity.h"
 #include "../Smoke/Smoke.h"
 #include "../Regression/Regression.h"
-#include "../Integration/Integration.h"
 #include "../Interactive/Interactive.h"
 
 void Runner::Run(bool interactive)
@@ -14,9 +13,8 @@ void Runner::Run(bool interactive)
 	Sanity s{};
 	Smoke sm{};
 	Regression r{};
-	Integration in{};
 
-	std::vector<Suite*> suites{ &s, &sm, &r, &in };
+	std::vector<Suite*> suites{ &s, &sm, &r };
 
 	// run
 	for (auto* p : suites) p->runSuite();

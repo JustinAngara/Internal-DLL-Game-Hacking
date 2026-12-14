@@ -1,0 +1,16 @@
+name: Semgrep Static Analysis
+
+on:
+  pull_request: {}
+  push:
+    branches: [ main, TestSuite ]
+
+jobs:
+  semgrep:
+    name: Semgrep Scan
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: semgrep scan --config auto --exclude="AntiCheatTester/ext" --error

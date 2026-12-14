@@ -38,24 +38,47 @@ jobs:
           ./TestSuite.exe --report | Tee-Object -FilePath test_output.txt
           $testExit = $LASTEXITCODE
 
-          # Start at the first "+---" table border so debug logs above it don't clutter the PR
-          $lines = Get-Content test_output.txt
-          $tableStart = ($lines | Select-String -Pattern '^\+---' | Select-Object -First 1).LineNumber
-          if ($tableStart) {
-            $reportBody = ($lines | Select-Object -Skip ($tableStart - 1)) -join "`n"
-          } else {
-            $reportBody = $lines -join "`n"
+          # Strip ANSI color sequences (e.g. \x1b[32m)
+          $rawLines = Get-Content test_output.txt | ForEach-Object {
+            [regex]::Replace($_, '\x1b\[[0-9;]*[A-Za-z]', '')
           }
 
-          $fence = [string][char]96 * 3
           $status = if ($testExit -eq 0) { "PASS" } else { "FAIL" }
-          @(
-            "### TestSuite Report ($status)",
-            "${fence}text",
-            $reportBody,
-            $fence
-          ) | Out-File -FilePath pr_comment.md -Encoding utf8
+          $md = [System.Collections.Generic.List[string]]::new()
+          $md.Add("### TestSuite Report ($status)")
+          $md.Add("")
 
+          $currentTitle = ""
+          $currentRows = [System.Collections.Generic.List[string]]::new()
+
+          foreach ($line in $rawLines) {
+            if ($line -match '^\|\s*([A-Za-z0-9 _-]+?\(priority\s+\d+\))\s*\|') {
+              $currentTitle = ($matches[1] -replace '\s{2,}', ' ').Trim()
+              $currentRows.Clear()
+            }
+            elseif ($line -match '^\|\s*(\d+)\s+(.+?)\s{2,}(PASS|FAIL|UNKNOWN)\s{2,}(.+?)\s*\|') {
+              $num  = $matches[1]
+              $name = $matches[2].Replace('|', '\|').Replace('<', '&lt;')
+              $res  = if ($matches[3] -eq 'PASS') { '**PASS**' } else { "**$($matches[3])** 🔴" }
+              $msg  = $matches[4].Replace('|', '\|').Replace('<', '&lt;')
+              $currentRows.Add("| $num | $name | $res | $msg |")
+            }
+            elseif ($line -match '^\|\s*(Passed\s+\d+\s*/\s*\d+.*?)\s*\|') {
+              $summary = ($matches[1] -replace '\s{2,}', ' · ').Trim()
+              $openAttr = if ($summary -match 'Failed [1-9]') { ' open' } else { '' }
+              $md.Add("<details$openAttr>")
+              $md.Add("<summary><strong>$currentTitle</strong> — $summary</summary>")
+              $md.Add("")
+              $md.Add("| # | Test | Result | Message |")
+              $md.Add("| :--- | :--- | :--- | :--- |")
+              foreach ($r in $currentRows) { $md.Add($r) }
+              $md.Add("")
+              $md.Add("</details>")
+              $md.Add("")
+            }
+          }
+
+          $md | Out-File -FilePath pr_comment.md -Encoding utf8
           exit $testExit
 
       - name: Comment TestSuite results on PR

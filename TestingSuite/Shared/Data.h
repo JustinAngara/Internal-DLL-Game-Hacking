@@ -2,12 +2,18 @@
 #include <string>
 #include <iostream>
 
-bool test_setup_failure() 
+// Psuedo Test Cases
+inline bool test_setup_failure() 
 {
 	std::cout << "SETUP FAILURE\n SETUP FAILURE\n SETUP FAILURE\n";
 	return false; 
 }
 
+inline bool test1() { return true; }
+inline bool test2() { return false; }
+
+
+// Elements for the test case data
 using TestFunc = bool(*)();
 struct TestCase
 {
@@ -16,13 +22,10 @@ struct TestCase
 	std::string message = "default message";
 	bool isPassed       = false;
 
-	void Run();
+	inline void Run() { isPassed = tc(); }
 };
 
-bool test1() { return true; }
-bool test2() { return false; }
 
-
-TestCase test_ex_1;
-TestCase test_ex_2{ test1 };
-TestCase test_ex_3{ test2 };
+extern TestCase test_ex_1;   
+extern TestCase test_ex_2;
+extern TestCase test_ex_3;

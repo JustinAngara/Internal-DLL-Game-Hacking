@@ -1,6 +1,6 @@
 #include "Suite.h"
 
-void Suite::PrintAnalysis()
+void Suite::printAnalysis()
 {
 
 }

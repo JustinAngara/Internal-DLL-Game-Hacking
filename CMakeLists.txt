@@ -18,7 +18,7 @@ add_library(detours STATIC
     ${DETOURS_DIR}/disolia64.cpp
     ${DETOURS_DIR}/disolarm.cpp
     ${DETOURS_DIR}/disolarm64.cpp
- "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Runner/Runner.h" "TestingSuite/Sanity/Sanity.h" "TestingSuite/Suite/Suite.h" "TestingSuite/Regression/Regression.cpp" "TestingSuite/Regression/TestData.h")
+ "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Runner/Runner.h" "TestingSuite/Sanity/Sanity.h" "TestingSuite/Suite/Suite.h" "TestingSuite/Regression/Regression.cpp" "TestingSuite/Regression/Tests.h" "TestingSuite/Shared/Data.cpp")
 target_include_directories(detours PUBLIC ${DETOURS_DIR})
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     target_compile_definitions(detours PUBLIC _AMD64_)
@@ -47,7 +47,7 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
 )
 list(FILTER HEADERS EXCLUDE REGEX ".*/ext/detours/.*")
 
-add_library(ProcessHooker SHARED ${SOURCES} ${HEADERS} "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Runner/Runner.h" "TestingSuite/Sanity/Sanity.h" "TestingSuite/Suite/Suite.h" "TestingSuite/Regression/Regression.cpp" "TestingSuite/Regression/TestData.h")
+add_library(ProcessHooker SHARED ${SOURCES} ${HEADERS} "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Shared/Data.cpp")
 target_compile_features(ProcessHooker PRIVATE cxx_std_17)
 target_include_directories(ProcessHooker PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src"
@@ -84,7 +84,7 @@ message(STATUS "Loader sources found: ${LOADER_SOURCES}")
 add_executable(Loader
     ${LOADER_SOURCES}
     "CheatCodeBase/src/ext/reserved_windows/ntdll/NtDllHandler.cpp"
- "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Runner/Runner.h" "TestingSuite/Sanity/Sanity.h" "TestingSuite/Suite/Suite.h" "TestingSuite/Regression/Regression.cpp" "TestingSuite/Regression/TestData.h")
+ "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Shared/Data.cpp")
 target_compile_features(Loader PRIVATE cxx_std_17)
 target_include_directories(Loader PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Loader"
@@ -119,7 +119,7 @@ message(STATUS "Tester sources found: ${TESTER_SOURCES}")
 add_executable(AntiCheatTester
     ${TESTER_SOURCES}
     "CheatCodeBase/src/ext/reserved_windows/ntdll/NtDllHandler.cpp"
- "AntiCheatTester/GUI/Display.cpp" "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Runner/Runner.h" "TestingSuite/Sanity/Sanity.h" "TestingSuite/Suite/Suite.h" "TestingSuite/Regression/Regression.cpp" "TestingSuite/Regression/TestData.h")
+ "AntiCheatTester/GUI/Display.cpp" "AntiCheatTester/GUI/Colors.h" "AntiCheatTester/Griefer/Griefer.h" "TestingSuite/Runner/Runner.h" "TestingSuite/Sanity/Sanity.h" "TestingSuite/Suite/Suite.h" "TestingSuite/Regression/Regression.cpp" "TestingSuite/Regression/Tests.h" "TestingSuite/Shared/Data.cpp")
 
 target_compile_features(AntiCheatTester PRIVATE cxx_std_17)
 
@@ -156,7 +156,22 @@ endif()
 
 add_dependencies(AntiCheatTester ProcessHooker)
 
-# TESTING SUITE 
+# TESTING SUITE
+file(GLOB_RECURSE SUITE_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite/*.c"
+)
+message(STATUS "Suite sources found: ${SUITE_SOURCES}")
+
+add_executable(TestSuite ${SUITE_SOURCES} "TestingSuite/Shared/Data.cpp")
+
+target_compile_features(TestSuite PRIVATE cxx_std_17)
+
+target_include_directories(TestSuite PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite"
+)
+
+
 
 
 

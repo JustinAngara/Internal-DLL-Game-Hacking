@@ -3,7 +3,7 @@
 #include <vector>
 #include "../Shared/Data.h"
 #include "../Shared/Macros.h"
-
+#include "../ServiceManager/ServiceManager.h"
 // Sanity, Smoke, and Regression should be able to derived from this class
 class Suite
 {

@@ -3,6 +3,4 @@
 #define CHEAT_ENG  (1u << 1) // 0x02
 #define LOADER     (1u << 2) // 0x04
 
-#ifndef CURR_PROJ
-#define CURR_PROJ  LOADER
-#endif
+

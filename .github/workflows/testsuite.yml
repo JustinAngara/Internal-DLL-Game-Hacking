@@ -35,50 +35,97 @@ jobs:
         working-directory: out/build/x64-release
         shell: pwsh
         run: |
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
           ./TestSuite.exe --report | Tee-Object -FilePath test_output.txt
           $testExit = $LASTEXITCODE
+          $sw.Stop()
+          $elapsed = "{0:N2}s" -f $sw.Elapsed.TotalSeconds
 
-          # Strip ANSI color sequences (e.g. \x1b[32m)
+          # Strip ANSI color sequences
           $rawLines = Get-Content test_output.txt | ForEach-Object {
             [regex]::Replace($_, '\x1b\[[0-9;]*[A-Za-z]', '')
           }
 
-          $status = if ($testExit -eq 0) { "PASS" } else { "FAIL" }
-          $md = [System.Collections.Generic.List[string]]::new()
-          $md.Add("### TestSuite Report ($status)")
-          $md.Add("")
+          $summaryTable  = [System.Collections.Generic.List[string]]::new()
+          $detailsBlocks = [System.Collections.Generic.List[string]]::new()
+          $currentRows   = [System.Collections.Generic.List[string]]::new()
 
           $currentTitle = ""
-          $currentRows = [System.Collections.Generic.List[string]]::new()
+          $currentIcon  = "📋"
+          $allPassed    = 0
+          $allTotal     = 0
+          $allFailed    = 0
+          $allUnknown   = 0
 
           foreach ($line in $rawLines) {
             if ($line -match '^\|\s*([A-Za-z0-9 _-]+?\(priority\s+\d+\))\s*\|') {
               $currentTitle = ($matches[1] -replace '\s{2,}', ' ').Trim()
+              $currentIcon = switch -Regex ($currentTitle) {
+                '^Sanity'     { '🧪' }
+                '^Smoke'      { '🔥' }
+                '^Regression' { '🛡️' }
+                default       { '📋' }
+              }
               $currentRows.Clear()
             }
             elseif ($line -match '^\|\s*(\d+)\s+(.+?)\s{2,}(PASS|FAIL|UNKNOWN)\s{2,}(.+?)\s*\|') {
               $num  = $matches[1]
               $name = $matches[2].Replace('|', '\|').Replace('<', '&lt;')
-              $res  = if ($matches[3] -eq 'PASS') { '**PASS**' } else { "**$($matches[3])** 🔴" }
+              $res  = switch ($matches[3]) {
+                'PASS'    { '✅ PASS' }
+                'FAIL'    { '❌ **FAIL**' }
+                'UNKNOWN' { '⚠️ **UNKNOWN**' }
+              }
               $msg  = $matches[4].Replace('|', '\|').Replace('<', '&lt;')
-              $currentRows.Add("| $num | $name | $res | $msg |")
+              $currentRows.Add("| $num | ``$name`` | $res | $msg |")
             }
-            elseif ($line -match '^\|\s*(Passed\s+\d+\s*/\s*\d+.*?)\s*\|') {
-              $summary = ($matches[1] -replace '\s{2,}', ' · ').Trim()
-              $openAttr = if ($summary -match 'Failed [1-9]') { ' open' } else { '' }
-              $md.Add("<details$openAttr>")
-              $md.Add("<summary><strong>$currentTitle</strong> — $summary</summary>")
-              $md.Add("")
-              $md.Add("| # | Test | Result | Message |")
-              $md.Add("| :--- | :--- | :--- | :--- |")
-              foreach ($r in $currentRows) { $md.Add($r) }
-              $md.Add("")
-              $md.Add("</details>")
-              $md.Add("")
+            elseif ($line -match '^\|\s*Passed\s+(\d+)\s*/\s*(\d+)\s+Failed\s+(\d+)\s+Unknown\s+(\d+)\s*\|') {
+              $p   = [int]$matches[1]
+              $tot = [int]$matches[2]
+              $f   = [int]$matches[3]
+              $u   = [int]$matches[4]
+
+              $allPassed  += $p
+              $allTotal   += $tot
+              $allFailed  += $f
+              $allUnknown += $u
+
+              $badge    = if ($f -eq 0 -and $u -eq 0) { "🟢 Passed" } else { "🔴 $f Failed" }
+              $openAttr = if ($f -gt 0 -or $u -gt 0) { ' open' } else { '' }
+
+              $summaryTable.Add("| $currentIcon **$currentTitle** | **$p / $tot** | $f | $badge |")
+
+              $detailsBlocks.Add("<details$openAttr>")
+              $detailsBlocks.Add("<summary>$currentIcon <strong>$currentTitle</strong> — $badge ($p/$tot)</summary>")
+              $detailsBlocks.Add("")
+              $detailsBlocks.Add("| # | Test | Result | Message |")
+              $detailsBlocks.Add("| :---: | :--- | :---: | :--- |")
+              foreach ($r in $currentRows) { $detailsBlocks.Add($r) }
+              $detailsBlocks.Add("")
+              $detailsBlocks.Add("</details>")
+              $detailsBlocks.Add("")
             }
           }
 
-          $md | Out-File -FilePath pr_comment.md -Encoding utf8
+          $shortSha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA.Substring(0, 7) } else { "local" }
+          $banner = if ($testExit -eq 0 -and $allFailed -eq 0) {
+            "## 🚀 TestSuite Report — ✅ ALL PASSED ($allPassed/$allTotal)"
+          } else {
+            "## 💥 TestSuite Report — ❌ FAILED ($allFailed failed, $allPassed/$allTotal passed)"
+          }
+
+          $md = [System.Collections.Generic.List[string]]::new()
+          $md.Add($banner)
+          $md.Add("")
+          $md.Add("> ⏱️ **Duration:** $elapsed · 🖥️ **Runner:** Windows x64 · 🔀 **Commit:** ``$shortSha``")
+          $md.Add("")
+          $md.Add("| Suite | Passed | Failed | Status |")
+          $md.Add("| :--- | :---: | :---: | :---: |")
+          foreach ($row in $summaryTable) { $md.Add($row) }
+          $md.Add("")
+          foreach ($block in $detailsBlocks) { $md.Add($block) }
+
+          [System.IO.File]::WriteAllLines("$PWD\pr_comment.md", $md)
           exit $testExit
 
       - name: Comment TestSuite results on PR

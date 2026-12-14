@@ -6,6 +6,6 @@ class Smoke : public Suite
 public:
 	Smoke() : Suite("Smoke", 1) {}
 protected:
-	void PopulateTestFuncs() override;
+	void Setup() override;
 private:
 };

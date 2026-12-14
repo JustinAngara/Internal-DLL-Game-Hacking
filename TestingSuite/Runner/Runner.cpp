@@ -7,8 +7,12 @@
 void Runner::Run()
 {
 	Sanity s;
-	std::cout << s.getName();
+	Smoke  sm;
+	Regression r;
 
+	s.runSuite();
+	sm.runSuite();
+	r.runSuite();
 }
 
 

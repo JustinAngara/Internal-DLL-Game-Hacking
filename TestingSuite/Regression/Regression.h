@@ -6,7 +6,7 @@ class Regression : public Suite
 public:
 	Regression() : Suite("Regression", 2) {}
 protected:
-	void PopulateTestFuncs() override;
+	void Setup() override;
 private:
 
 };

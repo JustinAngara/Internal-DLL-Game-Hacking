@@ -10,16 +10,17 @@ jobs:
     name: Cppcheck Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Install Cppcheck
         run: sudo apt-get update && sudo apt-get install -y cppcheck
 
       - name: Run Cppcheck
         run: |
-          cppcheck --enable=warning,performance,portability \
-            --force \
+          cppcheck -j $(nproc) \
+            --enable=warning,performance,portability \
             --inline-suppr \
             -i AntiCheatTester/ext \
+            --config-exclude=AntiCheatTester/ext \
             --error-exitcode=1 \
             .

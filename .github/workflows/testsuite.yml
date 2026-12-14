@@ -10,6 +10,9 @@ jobs:
   build-and-test:
     name: Build & Run TestSuite (Windows x64)
     runs-on: windows-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout repository
@@ -32,5 +35,38 @@ jobs:
         working-directory: out/build/x64-release
         shell: pwsh
         run: |
-          ./TestSuite.exe --report
-          exit $LASTEXITCODE
+          ./TestSuite.exe --report | Tee-Object -FilePath test_output.txt
+          $testExit = $LASTEXITCODE
+
+          # Start at the first "+---" table border so debug logs above it don't clutter the PR
+          $lines = Get-Content test_output.txt
+          $tableStart = ($lines | Select-String -Pattern '^\+---' | Select-Object -First 1).LineNumber
+          if ($tableStart) {
+            $reportBody = ($lines | Select-Object -Skip ($tableStart - 1)) -join "`n"
+          } else {
+            $reportBody = $lines -join "`n"
+          }
+
+          $fence = [string][char]96 * 3
+          $status = if ($testExit -eq 0) { "PASS" } else { "FAIL" }
+          @(
+            "### TestSuite Report ($status)",
+            "${fence}text",
+            $reportBody,
+            $fence
+          ) | Out-File -FilePath pr_comment.md -Encoding utf8
+
+          exit $testExit
+
+      - name: Comment TestSuite results on PR
+        if: always() && github.event_name == 'pull_request'
+        working-directory: out/build/x64-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment $env:PR_NUMBER --body-file pr_comment.md --edit-last 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh pr comment $env:PR_NUMBER --body-file pr_comment.md
+          }

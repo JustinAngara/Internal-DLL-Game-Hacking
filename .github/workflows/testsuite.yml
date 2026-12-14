@@ -1,0 +1,36 @@
+name: Build and Run TestSuite
+
+on:
+  pull_request: {}
+  push:
+    branches: [ main, TestSuite ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Run TestSuite (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Configure and build (x64 Release)
+        shell: pwsh
+        run: |
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          & "$vsPath\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          $env:PATH = "$vsPath\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;$env:PATH"
+
+          cmake -S . -B out/build/x64-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cmake --build out/build/x64-release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run TestSuite
+        working-directory: out/build/x64-release
+        shell: pwsh
+        run: |
+          ./TestSuite.exe --report
+          exit $LASTEXITCODE

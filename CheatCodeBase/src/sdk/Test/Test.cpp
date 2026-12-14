@@ -101,7 +101,8 @@ namespace Test { namespace Obfuscation
             int guard = 0;
             while (p[0] == 0xE9 && guard++ < 8) 
             {
-                int32_t rel = *(int32_t*)(p + 1);
+                int32_t rel = 0;
+                std::memcpy(&rel, p + 1, sizeof(rel));
                 addr = (void*)((uintptr_t)p + 5 + rel);
                 p    = (uint8_t*)addr;
             }
@@ -225,7 +226,8 @@ namespace Test {namespace Output
         int guard = 0;
         while (p[0] == 0xE9 && guard++ < 8)
         {
-            int32_t rel = *(int32_t*)(p + 1);
+            int32_t rel = 0;
+            std::memcpy(&rel, p + 1, sizeof(rel));
             addr = (void*)((uintptr_t)p + 5 + rel);
             p    = (uint8_t*)addr;
         }

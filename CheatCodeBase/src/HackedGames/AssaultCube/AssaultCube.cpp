@@ -30,7 +30,7 @@ void AssaultCube::run() const
             bRecoil = !bRecoil;
             int recoilInstrOffset   = 0x63786;
             int recoilInstrSize     = 10;
-            BYTE* recoilBytePattern = (BYTE*)"\x50\x8D\x4C\x24\x1C\x51\x8B\xCE\xFF\xD2";
+            BYTE* recoilBytePattern = reinterpret_cast<BYTE*>("\x50\x8D\x4C\x24\x1C\x51\x8B\xCE\xFF\xD2");
             
             if (bRecoil)
             {

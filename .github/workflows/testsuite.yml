@@ -1,4 +1,4 @@
-name: Cppcheck Static Analysis
+name: Build and Run TestSuite
 
 on:
   pull_request: {}
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  cppcheck:
-    name: Cppcheck Scan
-    runs-on: ubuntu-latest
+  build-and-test:
+    name: Build & Run TestSuite (Windows x64)
+    runs-on: windows-latest
     permissions:
       contents: read
       pull-requests: write
@@ -18,207 +18,134 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
-      - name: Install Cppcheck
-        run: sudo apt-get update && sudo apt-get install -y cppcheck
-
-      - name: Run Cppcheck and format report
-        id: scan
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          REPO: ${{ github.repository }}
+      - name: Configure and build (x64 Release)
+        shell: pwsh
         run: |
-          START_TIME=$(date +%s.%N)
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          & "$vsPath\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          $env:PATH = "$vsPath\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;$env:PATH"
 
-          cppcheck -j $(nproc) \
-            --enable=warning,performance,portability \
-            --inline-suppr \
-            -D_M_X64 \
-            -i AntiCheatTester/ext/ \
-            -i CheatCodeBase/src/ext/ \
-            '--suppress=*:*/ext/*' \
-            '--suppress=*:ext/*' \
-            --xml --xml-version=2 \
-            . 2> cppcheck_report.xml
+          cmake -S . -B out/build/x64-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          END_TIME=$(date +%s.%N)
-          export ELAPSED=$(python3 -c "print(f'{float($END_TIME) - float($START_TIME):.2f}s')")
+          cmake --build out/build/x64-release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          python3 - << 'EOF'
-          import json, os, re, subprocess, sys
-          import xml.etree.ElementTree as ET
+      - name: Run TestSuite
+        working-directory: out/build/x64-release
+        shell: pwsh
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          ./TestSuite.exe --report | Tee-Object -FilePath test_output.txt
+          $testExit = $LASTEXITCODE
+          $sw.Stop()
+          $elapsed = "{0:N2}s" -f $sw.Elapsed.TotalSeconds
 
-          repo = os.environ["REPO"]
-          sha = os.environ["HEAD_SHA"]
-          short_sha = sha[:7] if sha else "local"
-          elapsed = os.environ["ELAPSED"]
-          pr_number = os.environ.get("PR_NUMBER", "").strip()
-
-          tree = ET.parse("cppcheck_report.xml")
-          root = tree.getroot()
-
-          seen = set()
-          findings = []
-
-          for err in root.findall("./errors/error"):
-              rule_id = err.attrib.get("id", "unknown")
-              severity = err.attrib.get("severity", "style")
-              msg = err.attrib.get("msg", "")
-              locations = err.findall("location")
-              if not locations:
-                  continue
-
-              loc = locations[0]
-              raw_file = loc.attrib.get("file", "")
-              rel_file = re.sub(r"^\./", "", raw_file)
-              if "ext" in rel_file.split("/"):
-                  continue
-              line = int(loc.attrib.get("line", "0"))
-
-              key = (rel_file, line, rule_id, msg)
-              if key in seen:
-                  continue
-              seen.add(key)
-
-              # Grab the offending line of code from disk
-              snippet = ""
-              if rel_file and line > 0 and os.path.isfile(rel_file):
-                  with open(rel_file, "r", encoding="utf-8", errors="replace") as f:
-                      file_lines = f.readlines()
-                  if line <= len(file_lines):
-                      snippet = file_lines[line - 1].rstrip("\r\n")
-
-              findings.append({
-                  "file": rel_file,
-                  "line": line,
-                  "severity": severity,
-                  "id": rule_id,
-                  "msg": msg,
-                  "snippet": snippet,
-              })
-
-          # Emit GitHub Actions annotations for the Checks tab
-          for f in findings:
-              level = "error" if f["severity"] == "error" else "warning"
-              print(f"::{level} file={f['file']},line={f['line']}::[{f['id']}] {f['msg']}")
-
-          sev_meta = {
-              "error":       ("🐛", "Error"),
-              "warning":     ("⚠️", "Warning"),
-              "performance": ("⚡", "Performance"),
-              "portability": ("🧭", "Portability"),
+          # Strip ANSI color sequences
+          $rawLines = Get-Content test_output.txt | ForEach-Object {
+            [regex]::Replace($_, '\x1b\[[0-9;]*[A-Za-z]', '')
           }
 
-          lines_out = ["<!-- cppcheck-report -->"]
-          if not findings:
-              lines_out.append("## 🔍 Cppcheck Static Analysis — ✅ 0 Issues Found")
-              lines_out.append("")
-              lines_out.append(f"> ⏱️ **Duration:** {elapsed} · 🐧 **Runner:** Ubuntu x64 · 🔀 **Commit:** `{short_sha}`")
-              lines_out.append("")
-              lines_out.append("Clean scan! No warnings, performance issues, or portability findings detected.")
-          else:
-              lines_out.append(f"## 🔍 Cppcheck Static Analysis — ⚠️ {len(findings)} Issue(s) Found")
-              lines_out.append("")
-              lines_out.append(f"> ⏱️ **Duration:** {elapsed} · 🐧 **Runner:** Ubuntu x64 · 🔀 **Commit:** `{short_sha}`")
-              lines_out.append("")
+          $summaryTable  = [System.Collections.Generic.List[string]]::new()
+          $detailsBlocks = [System.Collections.Generic.List[string]]::new()
+          $currentRows   = [System.Collections.Generic.List[string]]::new()
 
-              counts = {}
-              for f in findings:
-                  counts[f["severity"]] = counts.get(f["severity"], 0) + 1
+          $currentTitle = ""
+          $currentIcon  = "📋"
+          $allPassed    = 0
+          $allTotal     = 0
+          $allFailed    = 0
+          $allUnknown   = 0
 
-              lines_out.append("| Severity | Count |")
-              lines_out.append("| :--- | :---: |")
-              for sev_key, (icon, label) in sev_meta.items():
-                  if sev_key in counts:
-                      lines_out.append(f"| {icon} **{label}** | {counts[sev_key]} |")
-              lines_out.append("")
+          foreach ($line in $rawLines) {
+            if ($line -match '^\|\s*([A-Za-z0-9 _-]+?\(priority\s+\d+\))\s*\|') {
+              $currentTitle = ($matches[1] -replace '\s{2,}', ' ').Trim()
+              $currentIcon = switch -Regex ($currentTitle) {
+                '^Sanity'     { '🧪' }
+                '^Smoke'      { '🔥' }
+                '^Regression' { '🛡️' }
+                default       { '📋' }
+              }
+              $currentRows.Clear()
+            }
+            elseif ($line -match '^\|\s*(\d+)\s+(.+?)\s{2,}(PASS|FAIL|UNKNOWN)\s{2,}(.+?)\s*\|') {
+              $num  = $matches[1]
+              $name = $matches[2].Replace('|', '\|').Replace('<', '&lt;')
+              $res  = switch ($matches[3]) {
+                'PASS'    { '✅ PASS' }
+                'FAIL'    { '❌ **FAIL**' }
+                'UNKNOWN' { '⚠️ **UNKNOWN**' }
+              }
+              $msg  = $matches[4].Replace('|', '\|').Replace('<', '&lt;')
+              $currentRows.Add("| $num | ``$name`` | $res | $msg |")
+            }
+            elseif ($line -match '^\|\s*Passed\s+(\d+)\s*/\s*(\d+)\s+Failed\s+(\d+)\s+Unknown\s+(\d+)\s*\|') {
+              $p   = [int]$matches[1]
+              $tot = [int]$matches[2]
+              $f   = [int]$matches[3]
+              $u   = [int]$matches[4]
 
-              lines_out.append("<details open>")
-              lines_out.append(f"<summary>📋 <strong>Detailed Findings ({len(findings)})</strong></summary>")
-              lines_out.append("")
+              $allPassed  += $p
+              $allTotal   += $tot
+              $allFailed  += $f
+              $allUnknown += $u
 
-              for idx, f in enumerate(findings, 1):
-                  icon, label = sev_meta.get(f["severity"], ("ℹ️", f["severity"].title()))
-                  url = f"https://github.com/{repo}/blob/{sha}/{f['file']}#L{f['line']}"
-                  lines_out.append(f"#### {idx}. {icon} [`{f['file']}:{f['line']}`]({url}) — `{f['id']}`")
-                  lines_out.append(f"> {f['msg']}")
-                  if f["snippet"]:
-                      lines_out.append("```cpp")
-                      lines_out.append(f"{f['line']} | {f['snippet']}")
-                      lines_out.append("```")
-                  lines_out.append("")
+              $badge    = if ($f -eq 0 -and $u -eq 0) { "🟢 Passed" } else { "🔴 $f Failed" }
+              $openAttr = if ($f -gt 0 -or $u -gt 0) { ' open' } else { '' }
 
-              lines_out.append("</details>")
+              $summaryTable.Add("| $currentIcon **$currentTitle** | **$p / $tot** | $f | $badge |")
 
-          with open("cppcheck_comment.md", "w", encoding="utf-8") as out:
-              out.write("\n".join(lines_out) + "\n")
+              $detailsBlocks.Add("<details$openAttr>")
+              $detailsBlocks.Add("<summary>$currentIcon <strong>$currentTitle</strong> — $badge ($p/$tot)</summary>")
+              $detailsBlocks.Add("")
+              $detailsBlocks.Add("| # | Test | Result | Message |")
+              $detailsBlocks.Add("| :---: | :--- | :---: | :--- |")
+              foreach ($r in $currentRows) { $detailsBlocks.Add($r) }
+              $detailsBlocks.Add("")
+              $detailsBlocks.Add("</details>")
+              $detailsBlocks.Add("")
+            }
+          }
 
-          # Build inline PR review comments for lines touched in this PR
-          if pr_number and findings:
-              diff_res = subprocess.run(
-                  ["gh", "pr", "diff", pr_number],
-                  capture_output=True, text=True
-              )
-              diff_lines = set()
-              curr_file = None
-              curr_line = 0
-              for dline in diff_res.stdout.splitlines():
-                  if dline.startswith("+++ b/"):
-                      curr_file = dline[6:]
-                  elif dline.startswith("@@ "):
-                      m = re.search(r"\+(\d+)", dline)
-                      if m:
-                          curr_line = int(m.group(1))
-                  elif curr_file:
-                      if dline.startswith("+") and not dline.startswith("+++"):
-                          diff_lines.add((curr_file, curr_line))
-                          curr_line += 1
-                      elif not dline.startswith("-"):
-                          diff_lines.add((curr_file, curr_line))
-                          curr_line += 1
+          $sha = if ($env:HEAD_SHA) { $env:HEAD_SHA } else { $env:GITHUB_SHA }
+          $shortSha = if ($sha) { $sha.Substring(0, 7) } else { "local" }
+          $banner = if ($testExit -eq 0 -and $allFailed -eq 0) {
+            "## 🚀 TestSuite Report — ✅ ALL PASSED ($allPassed/$allTotal)"
+          } else {
+            "## 💥 TestSuite Report — ❌ FAILED ($allFailed failed, $allPassed/$allTotal passed)"
+          }
 
-              inline_comments = []
-              for f in findings:
-                  if (f["file"], f["line"]) in diff_lines:
-                      icon, label = sev_meta.get(f["severity"], ("ℹ️", f["severity"].title()))
-                      inline_comments.append({
-                          "path": f["file"],
-                          "line": f["line"],
-                          "side": "RIGHT",
-                          "body": f"{icon} **Cppcheck ({label})** · `{f['id']}`\n\n{f['msg']}"
-                      })
+          $md = [System.Collections.Generic.List[string]]::new()
+          $md.Add("<!-- testsuite-report -->")
+          $md.Add($banner)
+          $md.Add("")
+          $md.Add("> ⏱️ **Duration:** $elapsed · 🖥️ **Runner:** Windows x64 · 🔀 **Commit:** ``$shortSha``")
+          $md.Add("")
+          $md.Add("| Suite | Passed | Failed | Status |")
+          $md.Add("| :--- | :---: | :---: | :---: |")
+          foreach ($row in $summaryTable) { $md.Add($row) }
+          $md.Add("")
+          foreach ($block in $detailsBlocks) { $md.Add($block) }
 
-              if inline_comments:
-                  payload = {
-                      "commit_id": sha,
-                      "event": "COMMENT",
-                      "comments": inline_comments
-                  }
-                  with open("cppcheck_review.json", "w", encoding="utf-8") as rf:
-                      json.dump(payload, rf)
+          [System.IO.File]::WriteAllLines("$PWD\pr_comment.md", $md)
+          exit $testExit
 
-          sys.exit(1 if findings else 0)
-          EOF
-
-      - name: Post PR summary & inline code comments
+      - name: Comment TestSuite results on PR
         if: always() && github.event_name == 'pull_request'
+        working-directory: out/build/x64-release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if [ -f cppcheck_comment.md ]; then
-            COMMENT_ID=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
-              --jq '[.[] | select(.body | contains("<!-- cppcheck-report -->"))][0].id // empty')
-            if [ -n "$COMMENT_ID" ]; then
-              gh api "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" \
-                -X PATCH -F body=@cppcheck_comment.md >/dev/null
-            else
-              gh pr comment "$PR_NUMBER" --body-file cppcheck_comment.md
-            fi
-          fi
+          $comments = gh api "repos/$env:GITHUB_REPOSITORY/issues/$env:PR_NUMBER/comments" | ConvertFrom-Json
+          $existing = $comments | Where-Object { $_.body -like "*<!-- testsuite-report -->*" } | Select-Object -First 1
 
-          if [ -f cppcheck_review.json ]; then
-            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews" \
-              --input cppcheck_review.json >/dev/null || true
-          fi
+          if ($existing) {
+            gh api "repos/$env:GITHUB_REPOSITORY/issues/comments/$($existing.id)" `
+              -X PATCH -F "body=@pr_comment.md" | Out-Null
+          } else {
+            gh pr comment $env:PR_NUMBER --body-file pr_comment.md
+          }

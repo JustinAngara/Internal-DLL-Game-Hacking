@@ -34,10 +34,11 @@ jobs:
           cppcheck -j $(nproc) \
             --enable=warning,performance,portability \
             --inline-suppr \
-            -i AntiCheatTester/ext \
-            -i CheatCodeBase/src/ext \
-            --config-exclude=AntiCheatTester/ext \
-            --config-exclude=CheatCodeBase/src/ext \
+            -D_M_X64 \
+            -i AntiCheatTester/ext/ \
+            -i CheatCodeBase/src/ext/ \
+            '--suppress=*:*/ext/*' \
+            '--suppress=*:ext/*' \
             --xml --xml-version=2 \
             . 2> cppcheck_report.xml
 
@@ -71,6 +72,8 @@ jobs:
               loc = locations[0]
               raw_file = loc.attrib.get("file", "")
               rel_file = re.sub(r"^\./", "", raw_file)
+              if "ext" in rel_file.split("/"):
+                  continue
               line = int(loc.attrib.get("line", "0"))
 
               key = (rel_file, line, rule_id, msg)

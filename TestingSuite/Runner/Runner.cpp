@@ -6,13 +6,16 @@
 #include "../Regression/Regression.h"
 void Runner::Run()
 {
-	Sanity s;
-	Smoke  sm;
-	Regression r;
+	Sanity s{};
+	Smoke sm{};
+	Regression r{};
 
 	s.runSuite();
 	sm.runSuite();
-	r.runSuite();
+	
+	s.printAnalysis();
+	sm.printAnalysis();
+	r.printAnalysis();
 }
 
 

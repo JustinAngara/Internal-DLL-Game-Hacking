@@ -4,8 +4,7 @@
 class Smoke : public Suite
 {
 public:
-	Smoke() : Suite("Smoke", 1) {}
-protected:
-	void Setup() override;
+	Smoke() : Suite("Smoke", 1) { setup(); }
+	void setup() override;
 private:
 };

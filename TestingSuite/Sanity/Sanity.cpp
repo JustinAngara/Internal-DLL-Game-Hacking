@@ -1,13 +1,12 @@
 #include "Sanity.h"
-#include "../Shared/Macros.h"
-
-void Sanity::Setup()
+#include "Tests.h"
+void Sanity::setup()
 {
 	if constexpr (CURR_PROJ & ANTI_CHEAT)
 	{ 
 		populateTestCases(
 			{ 
-				test_ex_3 
+				TestCase{ tc0 }
 			}
 		);
 	}
@@ -15,7 +14,7 @@ void Sanity::Setup()
 	{
 		populateTestCases(
 			{ 
-				test_ex_2 
+				TestCase{ tc1 }
 			}
 		);
 	}
@@ -24,7 +23,7 @@ void Sanity::Setup()
 
 		populateTestCases(
 			{ 
-				test_ex_1 
+				TestCase{ tc2 }
 			}
 		);
 				

@@ -1,8 +1,7 @@
 #pragma once
 #include "Regression.h"
-#include "../Shared/Macros.h"
 
-void Regression::Setup()
+void Regression::setup()
 {
 	if constexpr (CURR_PROJ & ANTI_CHEAT)
 	{ 

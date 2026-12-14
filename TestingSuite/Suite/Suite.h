@@ -2,7 +2,6 @@
 #include <string>
 #include <vector>
 #include "../Shared/Data.h"
-#include "../Shared/Macros.h"
 #include "../ServiceManager/ServiceManager.h"
 // Sanity, Smoke, and Regression should be able to derived from this class
 class Suite
@@ -10,8 +9,9 @@ class Suite
 public: // constructors, getters, setters
 	Suite(std::string n = "init me", int p = -1)
 		: m_name(n), m_priority(p){}
-
 	virtual ~Suite() = default;
+	
+	virtual void setup() = 0;
 	void printAnalysis();
 	
 	std::string getName() { return m_name; }
@@ -22,7 +22,6 @@ public: // constructors, getters, setters
 
 protected: // logistical setups
 	Suite() = default;
-	virtual void Setup() = 0;
 	
 	void setPriority(int p)     { m_priority = p; }
 	void setName(std::string n) { m_name = n; }

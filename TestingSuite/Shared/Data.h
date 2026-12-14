@@ -20,9 +20,10 @@ struct TestCase
 	TestFunc tc         = test_setup_failure;
 	std::string name    = "default name";
 	std::string message = "default message";
+	bool isRan          = false;
 	bool isPassed       = false;
 
-	inline void Run() { isPassed = tc(); }
+	inline void Run() { isRan = true; isPassed = tc(); }
 };
 
 

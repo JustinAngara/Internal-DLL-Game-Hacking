@@ -1,8 +1,8 @@
 #pragma once
 #include "Smoke.h"
-#include "../Shared/Macros.h"
+#include "../ServiceManager/ServiceManager.h"
 
-void Smoke::Setup()
+void Smoke::setup()
 {
 	if constexpr (CURR_PROJ & ANTI_CHEAT)
 	{ 

@@ -4,9 +4,8 @@
 class Regression : public Suite
 {
 public:
-	Regression() : Suite("Regression", 2) {}
-protected:
-	void Setup() override;
+	Regression() : Suite("Regression", 2) { setup(); }
+	void setup() override;
 private:
 
 };

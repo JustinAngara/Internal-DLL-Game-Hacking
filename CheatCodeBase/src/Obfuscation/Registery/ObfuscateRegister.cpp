@@ -18,8 +18,8 @@ void Foo()
 	char buff[2000];
 	bool lalala{1};
 
-	memset(buf,  1337, sizeof(buf));
-	memset(buff, 48, sizeof(buff));
+	memset(buf,  0x13, sizeof(buf));
+	memset(buff, 0x37, sizeof(buff));
 	int a = 5;
 	int b = 67;
 	int c = a ^ b;

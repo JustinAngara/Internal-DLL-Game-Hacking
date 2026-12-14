@@ -14,7 +14,7 @@ DWORD WINAPI CS2::CounterStrikeThread(LPVOID lpParam)
 
     AllocConsole();
     FILE* console;
-    freopen_s(&console, "CONOUT$", "w", stdout);
+    auto ref = freopen_s(&console, "CONOUT$", "w", stdout);
 
     std::cout << "hello!\n";
 

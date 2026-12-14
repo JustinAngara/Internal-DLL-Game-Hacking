@@ -31,7 +31,7 @@ static void MainThread(HMODULE hModule)
 {
 	AllocConsole();
 	FILE* console;
-	freopen_s(&console, "CONOUT$", "w", stdout);
+	auto ref = freopen_s(&console, "CONOUT$", "w", stdout);
 
 
 	printf("Run() called\n"); // now visible

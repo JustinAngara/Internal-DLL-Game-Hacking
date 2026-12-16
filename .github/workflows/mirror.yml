@@ -33,6 +33,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # Don't persist the built-in GITHUB_TOKEN as a global github.com auth
+          # header -- it would override the PAT in the push URL below and make the
+          # cross-repo push authenticate as github-actions[bot] (403).
+          persist-credentials: false
 
       - name: Split ${{ matrix.prefix }} and push to ${{ matrix.repo }}
         env:

@@ -92,6 +92,11 @@ target_link_libraries(LoaderLib PUBLIC ntdll_handler)
 add_executable(Loader "${CMAKE_CURRENT_SOURCE_DIR}/Loader/Main.cpp")
 target_link_libraries(Loader PRIVATE LoaderLib)
 add_dependencies(Loader ProcessHooker)
+# The manual mapper copies the compiled Shellcode() function byte-for-byte into the
+# target. With incremental linking (MSVC Debug default) that address is an ILT jump
+# thunk, so the copy is garbage and manual mapping fails. Match the reference
+# tutorial's project and link non-incrementally.
+target_link_options(Loader PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/INCREMENTAL:NO>)
 
 # --- AntiCheatTester : static lib + thin exe ------------------------------
 file(GLOB_RECURSE TESTER_SOURCES CONFIGURE_DEPENDS
@@ -172,3 +177,6 @@ target_link_libraries(TestSuite PRIVATE
 # The real-binary e2e test cases drive the actual artifacts next to TestSuite.exe,
 # so they must all be built before the suite runs.
 add_dependencies(TestSuite ProcessHooker AntiCheatTester Loader)
+# The suite's manual-map TC copies the compiled Shellcode() into the target; link
+# non-incrementally so that is the real function, not an ILT thunk (see Loader).
+target_link_options(TestSuite PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/INCREMENTAL:NO>)

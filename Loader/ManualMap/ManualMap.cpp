@@ -168,7 +168,15 @@ bool ManualMap(HANDLE hProc, const char* szDllFile)
 }
 
 
-void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
+// This function is copied byte-for-byte into the TARGET process and executed
+// there, so it must be fully self-contained: NO compiler-inserted calls back into
+// the loader's address space. /GS stack cookies (__security_cookie /
+// __security_check_cookie) and /RTC runtime checks both emit such references and
+// make the remote thread fault before it can publish hMod. Strip them for this
+// one function so manual mapping actually completes in the target.
+#pragma runtime_checks("", off)
+#pragma strict_gs_check(push, off)
+__declspec(safebuffers) void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
 {
 	if (!pData)
 	{
@@ -251,3 +259,5 @@ void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
 
 	pData->hMod = reinterpret_cast<HINSTANCE>(pBase);
 }
+#pragma strict_gs_check(pop)
+#pragma runtime_checks("", restore)

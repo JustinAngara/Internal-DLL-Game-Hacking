@@ -44,6 +44,9 @@ jobs:
           OWNER: JustinAngara
         run: |
           set -euo pipefail
+          # Diagnostic: confirm the secret reached the job (prints length only, never the value).
+          if [ -z "${TOKEN:-}" ]; then echo "::error::MIRROR_PUSH_TOKEN is EMPTY -- secret not set, wrong name, or wrong scope"; exit 1; fi
+          echo "MIRROR_PUSH_TOKEN length = ${#TOKEN}  (classic ghp_ token ~40 chars, fine-grained github_pat_ ~93)"
           git config user.name "mirror-bot"
           git config user.email "mirror-bot@users.noreply.github.com"
           # Rebuild a root-hoisted history containing only this component.

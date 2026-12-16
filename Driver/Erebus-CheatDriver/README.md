@@ -14,5 +14,5 @@ build.cmd            # Release by default
 build.cmd Debug
 
 Produces `Erebus.sys` (+ `ErebusTest.exe`). Set `-DSIGN_CERT_NAME=...` to
-test-sign.
+test-sign
 

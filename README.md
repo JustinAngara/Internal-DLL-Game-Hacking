@@ -1,3 +1,6 @@
+## Project Theomachy
+-----------------------------
+
 ## Reminder
 - this project is for educational purposes only.
 - this is currently a work in progress, and currently messing around with the structure.

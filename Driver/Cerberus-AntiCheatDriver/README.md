@@ -1,4 +1,4 @@
-# Cerberus — anti-cheat-side kernel driver
+# Cerberus — anti-cheat kernel driver
 
 Kernel-mode (KMDF) driver for the **anti-cheat** side of the project (the
 `Argus-AntiCheat` family).

@@ -35,8 +35,10 @@ jobs:
             --enable=warning,performance,portability \
             --inline-suppr \
             -D_M_X64 \
-            -i AntiCheatTester/ext/ \
+            -i Argus-AntiCheat/ext/ \
             -i CheatCodeBase/src/ext/ \
+            --config-exclude=Argus-AntiCheat/ext \
+            --config-exclude=CheatCodeBase/src/ext \
             '--suppress=*:*/ext/*' \
             '--suppress=*:ext/*' \
             --xml --xml-version=2 \

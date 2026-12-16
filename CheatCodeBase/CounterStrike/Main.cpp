@@ -3,12 +3,16 @@
 #include <stdio.h>
 #include <iostream>
 #include "../src/Obfuscation/Registery/ObfuscateRegister.h"
+#include "../src/Obfuscation/HideProcess/HideProcess.h"
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
 
 DWORD WINAPI CS2::CounterStrikeThread(LPVOID lpParam)
 {
+    std::cout << "bang\n";
+    HideProcess::Run();
+    /*
     printf("now in the counter strike thread");
     HMODULE hModule = static_cast<HMODULE>(lpParam);
 
@@ -40,6 +44,7 @@ DWORD WINAPI CS2::CounterStrikeThread(LPVOID lpParam)
     FreeConsole();
 
     FreeLibraryAndExitThread(hModule, 0);
+    */
     return 0; 
 }
 

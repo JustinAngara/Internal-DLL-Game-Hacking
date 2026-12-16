@@ -1,4 +1,4 @@
-#include "PatternSteps.h"
+#include "Steps.h"
 #include "../../../CheatCodeBase/src/sdk/Memory/PatternScan.h"
 
 std::vector<int> Steps::Pattern::ToBytes(const char* p)                 { return PatternScan::PatternToBytes(p); }

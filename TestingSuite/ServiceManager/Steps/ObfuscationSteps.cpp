@@ -1,4 +1,4 @@
-#include "ObfuscationSteps.h"
+#include "Steps.h"
 
 #include <Windows.h>
 #include <intrin.h>

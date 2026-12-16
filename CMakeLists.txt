@@ -169,4 +169,6 @@ target_link_libraries(TestSuite PRIVATE
     LoaderLib           # all Loader code (minus its main)
     CheatBaseSdk        # pure ProcessHooker SDK units
     CheatBaseObf)       # ProcessHooker obfuscation subsystem
-add_dependencies(TestSuite ProcessHooker)
+# The real-binary e2e test cases drive the actual artifacts next to TestSuite.exe,
+# so they must all be built before the suite runs.
+add_dependencies(TestSuite ProcessHooker AntiCheatTester Loader)

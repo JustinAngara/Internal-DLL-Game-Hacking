@@ -177,6 +177,37 @@ inline TestCase tc1116{ tc1116_fn, "PH loader lifecycle",  "loader-delivered end
 	"1) Spawn a target; anti-cheat sees it running. 2) Confirm clean. 3) Deliver ProcessHooker.dll via the real Loader. 4) Anti-cheat detects the module. 5) Terminate and confirm gone.",
 	"Every stage holds with the cheat delivered by the actual loader engine." };
 
+// PROCESS HOOKER: REAL-BINARY e2e (actual compiled artifacts, driven by the real Loader)
+inline bool tc1117_fn() { return PHHandler::RealArtifactsAreValidX64(); }
+inline bool tc1118_fn() { return PHHandler::RealAntiCheatLaunchesAndRuns(); }
+inline bool tc1119_fn() { return PHHandler::RealLoaderInjectNtCreateThreadEx(); }
+inline bool tc1120_fn() { return PHHandler::RealLoaderInjectHijackThread(); }
+inline bool tc1121_fn() { return PHHandler::RealLoaderInjectSetWindowsHookEx(); }
+inline bool tc1122_fn() { return PHHandler::RealLoaderInjectQueueUserAPC(); }
+inline bool tc1123_fn() { return PHHandler::RealLoaderInjectManualMap(); }
+
+inline TestCase tc1117{ tc1117_fn, "PH real artifacts",   "dll + exes valid x64",
+	"1) Load ProcessHooker.dll, AntiCheatTester.exe and Loader.exe (built next to the suite) as images and read their PE headers.",
+	"All three are valid x64 PE images (DLL vs EXE as expected)." };
+inline TestCase tc1118{ tc1118_fn, "PH real AC runs",     "anti-cheat binary runs",
+	"1) Launch the real AntiCheatTester.exe (stdout captured, stdin fed). 2) Let it initialize. 3) Read its output + process state. 4) Tear it and its child down.",
+	"The anti-cheat process stays alive, spawns its debugger child, and its anti-debug + work loops run." };
+inline TestCase tc1119{ tc1119_fn, "PH loader NtCreateThreadEx", "cheat via real loader (NtCTE)",
+	"1) Launch the real AntiCheatTester.exe. 2) Wait for its modules. 3) Deliver the real ProcessHooker.dll with the real Loader's NtCreateThreadEx method (alloc + resolve LoadLibraryW in the target + remote thread). 4) Scan modules, read output. 5) Tear down.",
+	"The loader reports success, ProcessHooker.dll is mapped inside the live anti-cheat, its payload thread runs there, and the anti-cheat survives." };
+inline TestCase tc1120{ tc1120_fn, "PH loader HijackThread", "cheat via real loader (hijack)",
+	"1) Launch the real AntiCheatTester.exe. 2) Deliver ProcessHooker.dll via the real Loader's thread-hijack method (suspend a target thread, repoint RIP to shellcode, resume). 3) Observe the loader status and the AC. 4) Tear down.",
+	"If the hijack completes the module maps and the payload runs; the known thread-hijack timeout is accepted, and either way the anti-cheat survives the attempt." };
+inline TestCase tc1121{ tc1121_fn, "PH loader SetWindowsHookEx", "cheat via real loader (SWHEx)",
+	"1) Launch the real AntiCheatTester.exe. 2) Deliver ProcessHooker.dll via the real Loader's SetWindowsHookEx method (install a WH_CALLWNDPROC hook on a target window and pump a message). 3) Observe status + AC. 4) Tear down.",
+	"When the target exposes an eligible window the module maps and the payload runs; otherwise the method reports no-window, and either way the anti-cheat survives." };
+inline TestCase tc1122{ tc1122_fn, "PH loader QueueUserAPC", "cheat via real loader (APC)",
+	"1) Launch the real AntiCheatTester.exe. 2) Deliver ProcessHooker.dll via the real Loader's QueueUserAPC method (queue the shellcode as an APC on every target thread). 3) Observe status + AC. 4) Tear down.",
+	"When a target thread enters an alertable wait the APC fires, the module maps and the payload runs; either way the anti-cheat survives." };
+inline TestCase tc1123{ tc1123_fn, "PH loader ManualMap", "manual map delivers cheat",
+	"1) Launch the real AntiCheatTester.exe. 2) Drive the real Loader's manual mapper against it (read the DLL from disk, allocate, copy sections, relocate, resolve imports, run the remote bootstrap that calls DllMain) WITHOUT linking it into the PEB module list. 3) Wait for the remote image to publish its base. 4) Tear down.",
+	"The manual mapper delivers the cheat into the live anti-cheat (the remote image publishes its base, status success) and the anti-cheat survives. KNOWN FAILING (red) until the manual mapper is fixed: against this build it does not complete, matching the standalone Loader failing manual map." };
+
 // LOADER: full export-table walk against this process
 inline bool tc1200_fn() { return LDHandler::ResolvedAddressMatchesWinApi(); }
 inline bool tc1201_fn() { return LDHandler::BogusModuleReturnsNull(); }

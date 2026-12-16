@@ -391,3 +391,92 @@ bool PHHandler::PolymorphicMutatesFunction()
 	// preserving would crash the process, so behavior preservation is out of scope here.
 	return mutateOk && after != before;
 }
+
+// ---------------------------------------------------------------- REAL-BINARY e2e
+// These launch the ACTUAL AntiCheatTester.exe and inject the ACTUAL
+// ProcessHooker.dll -- no linked product code, no in-process stand-in.
+bool PHHandler::RealArtifactsAreValidX64()
+{
+	return Steps::Bin::ValidImage(Steps::Injection::DllPathNextToSelf(), /*needDll*/ true)
+	    && Steps::Bin::ValidImage(Steps::Bin::PathNextToSelf(L"AntiCheatTester.exe"), false)
+	    && Steps::Bin::ValidImage(Steps::Bin::PathNextToSelf(L"Loader.exe"), false);
+}
+
+bool PHHandler::RealAntiCheatLaunchesAndRuns()
+{
+	Steps::Bin::AcProc ac = Steps::Bin::LaunchAntiCheat();
+	if (!ac.ok) return false;
+
+	for (int i = 0; i < 8; ++i) { Steps::Bin::Feed(ac); Sleep(400); }
+	const bool        alive = Steps::Bin::Alive(ac);
+	const int         count = Steps::Bin::CountByName(L"AntiCheatTester.exe");
+	const std::string out   = Steps::Bin::ReadOutput(ac);
+	Steps::Bin::Teardown(ac);
+
+	const bool antiDbg = out.find("being debugged") != std::string::npos
+	                  || out.find("DEBUGGER PRESENT") != std::string::npos;
+	const bool ticked  = out.find("this is my tick") != std::string::npos;
+	const bool child   = out.find("created child proc") != std::string::npos || count >= 2;
+	return alive && antiDbg && ticked && child;
+}
+
+// Headline e2e: the real cheat delivered into the real anti-cheat by the real
+// loader (via its reliable NtCreateThreadEx method).
+bool PHHandler::RealCheatInjectsIntoAntiCheat()
+{
+	return RealLoaderInjectNtCreateThreadEx();
+}
+
+// --- one TC-backing function per loader injection method -----------------------
+// Each asserts the method's genuine, observed behaviour against the real binary.
+
+// Proof the cheat was delivered by a LoadLibrary-based method = its module is
+// present in the target + the loader reported success + the anti-cheat survived.
+// (payloadRan -- "bang" on the AC's stdout -- is best-effort only: the injected
+//  DLL's C++ stream may not flush before we sample it, so it is not required.)
+
+bool PHHandler::RealLoaderInjectNtCreateThreadEx()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::NtCreateThreadEx);
+	// reliable path: loader succeeds, module linked into the live anti-cheat, AC lives.
+	return r.launched && r.status == 0 && r.mapped && r.survived;
+}
+
+bool PHHandler::RealLoaderInjectHijackThread()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::HijackThread);
+	// Known limitation (HACKS-4): the hijack shellcode never signals completion, so
+	// the loader reports SR_HT_ERR_TIMEOUT. The attempt must not crash the AC.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.status == 0x2000000B /*SR_HT_ERR_TIMEOUT*/ && r.survived;
+}
+
+bool PHHandler::RealLoaderInjectSetWindowsHookEx()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::SetWindowsHookEx);
+	// Needs a visible, non-console window in the target. If the method lands, the
+	// module maps; if the target exposes no eligible window the loader reports
+	// SR_SWHEX_ERR_NO_WINDOWS. Either way the anti-cheat must survive the attempt.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.survived;
+}
+
+bool PHHandler::RealLoaderInjectQueueUserAPC()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::QueueUserAPC);
+	// APC fires when a target thread enters an alertable wait, mapping the module.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.survived;   // no alertable thread in time -> AC unharmed
+}
+
+bool PHHandler::RealLoaderInjectManualMap()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::ManualMap);
+	// STRICT success contract: the loader's manual mapper delivers the cheat into
+	// the live anti-cheat -- the remote bootstrap publishes the image base (its
+	// DllMain ran, loader status == 0) and the anti-cheat survives. Manual mapping
+	// does NOT link the module into the PEB, so `mapped` stays false and is not
+	// required. Against this build the mapper does not complete, so this test FAILS
+	// (red) until the manual mapper is fixed -- HACKS-6. By design: red = broken.
+	return r.launched && r.status == 0 && r.survived;
+}

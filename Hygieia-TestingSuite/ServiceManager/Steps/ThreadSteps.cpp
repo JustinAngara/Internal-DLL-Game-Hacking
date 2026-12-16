@@ -1,7 +1,7 @@
 #include "Steps.h"
 #include <Windows.h>
 #include <atomic>
-#include "../../../AntiCheatTester/AntiDbg/AntiDbg.h"
+#include "../../../Argus-AntiCheat/AntiDbg/AntiDbg.h"
 
 namespace
 {

@@ -10,17 +10,17 @@
 #include <cstdio>
 
 // ProcessHooker SDK (linked via CheatBaseSdk). Math is header-only.
-#include "../../../CheatCodeBase/src/sdk/Math/Math.h"
-#include "../../../CheatCodeBase/src/sdk/Memory/Memory.h"
-#include "../../../CheatCodeBase/src/sdk/Memory/PatternScan.h"
-#include "../../../CheatCodeBase/src/sdk/Utils/Helper.h"
-#include "../../../CheatCodeBase/src/sdk/Logger/Logger.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Math/Math.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Memory/Memory.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Memory/PatternScan.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Utils/Helper.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Logger/Logger.h"
 
 // ProcessHooker obfuscation (linked via CheatBaseObf)
-#include "../../../CheatCodeBase/src/Obfuscation/SpoofReturnAddress/SpoofRet.h"
-#include "../../../CheatCodeBase/src/Obfuscation/Polymorphism/Polymorphic.h"
-#include "../../../CheatCodeBase/src/Obfuscation/Polymorphism/Helpers/Helper.h"
-#include "../../../CheatCodeBase/src/sdk/Test/Test.h"
+#include "../../../Neoptolemus-Hack/src/Obfuscation/SpoofReturnAddress/SpoofRet.h"
+#include "../../../Neoptolemus-Hack/src/Obfuscation/Polymorphism/Polymorphic.h"
+#include "../../../Neoptolemus-Hack/src/Obfuscation/Polymorphism/Helpers/Helper.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Test/Test.h"
 
 #pragma intrinsic(_ReturnAddress)
 

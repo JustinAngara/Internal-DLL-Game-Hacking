@@ -3,17 +3,17 @@
 #include <Windows.h>
 #include <algorithm>
 #include <cctype>
-#include "../../../AntiCheatTester/ProcessList/ProcessList.h"
-#include "../../../AntiCheatTester/Detections/Features.h"
-#include "../../../AntiCheatTester/Detections/Detections.h"
-#include "../../../AntiCheatTester/SDK/Utils/Logger/Logger.h"
-#include "../../../AntiCheatTester/AntiDbg/AntiDbg.h"
-#include "../../../AntiCheatTester/VPN/VPN.h"
+#include "../../../Argus-AntiCheat/ProcessList/ProcessList.h"
+#include "../../../Argus-AntiCheat/Detections/Features.h"
+#include "../../../Argus-AntiCheat/Detections/Detections.h"
+#include "../../../Argus-AntiCheat/SDK/Utils/Logger/Logger.h"
+#include "../../../Argus-AntiCheat/AntiDbg/AntiDbg.h"
+#include "../../../Argus-AntiCheat/VPN/VPN.h"
 
 #include <atomic>
 #include <vector>
-#include "../../../AntiCheatTester/Game/Game.h"
-#include "../../../AntiCheatTester/ScreenShotSaver/ScreenShot.h"
+#include "../../../Argus-AntiCheat/Game/Game.h"
+#include "../../../Argus-AntiCheat/ScreenShotSaver/ScreenShot.h"
 
 static std::string lower(std::string s)
 {

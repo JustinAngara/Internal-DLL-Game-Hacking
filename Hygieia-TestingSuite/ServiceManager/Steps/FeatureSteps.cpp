@@ -1,6 +1,6 @@
 #include "Steps.h"
-#include "../../../AntiCheatTester/Detections/Features.h"
-#include "../../../AntiCheatTester/Detections/Detections.h"
+#include "../../../Argus-AntiCheat/Detections/Features.h"
+#include "../../../Argus-AntiCheat/Detections/Detections.h"
 
 bool Steps::Feature::DefaultIsUnflagged()
 {

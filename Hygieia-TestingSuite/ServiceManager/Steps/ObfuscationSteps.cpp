@@ -2,8 +2,8 @@
 
 #include <Windows.h>
 #include <intrin.h>
-#include "../../../CheatCodeBase/src/Obfuscation/SpoofReturnAddress/SpoofRet.h"
-#include "../../../CheatCodeBase/src/sdk/Test/Test.h"
+#include "../../../Neoptolemus-Hack/src/Obfuscation/SpoofReturnAddress/SpoofRet.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Test/Test.h"
 
 #pragma intrinsic(_ReturnAddress)
 

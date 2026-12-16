@@ -2,7 +2,7 @@
 #include <Windows.h>
 #include <sstream>
 #include <string>
-#include "../AntiCheatTester/AntiDbg/AntiDbg.h"
+#include "../Argus-AntiCheat/AntiDbg/AntiDbg.h"
 #include "Vars.h"
 #include "Game/Game.h"
 #include "ProcessList/ProcessList.h"

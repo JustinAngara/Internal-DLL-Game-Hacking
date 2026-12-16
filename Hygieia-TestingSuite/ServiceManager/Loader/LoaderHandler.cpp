@@ -1,7 +1,7 @@
 #include "LoaderHandler.h"
 #include "../Steps/Steps.h"
 #include <Windows.h>
-#include "../../../Loader/ShellCode/GetProcAddress.h"
+#include "../../../Hermes-Loader/ShellCode/GetProcAddress.h"
 
 // All checks target this process, so GetProcAddressEx's ReadProcessMemory
 // reads our own address space.

@@ -1,5 +1,5 @@
 #include "Steps.h"
-#include "../../../CheatCodeBase/src/sdk/Memory/Memory.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Memory/Memory.h"
 
 int       Steps::Mem::NopConstant()                       { return Memory::NOP; }
 uintptr_t Steps::Mem::ModuleBase(const char* m)           { return Memory::GetModuleBase(m); }

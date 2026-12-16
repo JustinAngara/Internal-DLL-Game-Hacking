@@ -6,13 +6,13 @@ set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 
 # --- per-arch ntdll import library (used by several targets) ---------------
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set(NTDLL_LIB "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/ext/reserved_windows/ntdll/ntdll_x64.lib")
+    set(NTDLL_LIB "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/reserved_windows/ntdll/ntdll_x64.lib")
 else()
-    set(NTDLL_LIB "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/ext/reserved_windows/ntdll/ntdll_x86.lib")
+    set(NTDLL_LIB "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/reserved_windows/ntdll/ntdll_x86.lib")
 endif()
 
 # --- DETOURS (static) ------------------------------------------------------
-set(DETOURS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/ext/detours)
+set(DETOURS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/detours)
 add_library(detours STATIC
     ${DETOURS_DIR}/detours.cpp
     ${DETOURS_DIR}/modules.cpp
@@ -35,39 +35,39 @@ target_compile_options(detours PRIVATE /FIwindows.h)
 
 # --- NtDll handler (static) : shared so it compiles ONCE -------------------
 add_library(ntdll_handler STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/ext/reserved_windows/ntdll/NtDllHandler.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/reserved_windows/ntdll/NtDllHandler.cpp"
 )
 target_compile_features(ntdll_handler PUBLIC cxx_std_17)
 target_include_directories(ntdll_handler PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_definitions(ntdll_handler PUBLIC WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_link_libraries(ntdll_handler PUBLIC ${NTDLL_LIB})
 
 # --- ProcessHooker (injectable DLL) : unchanged behavior ------------------
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/*.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/*.asm"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/CounterStrike/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/CounterStrike/*.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/CounterStrike/*.asm"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/*.asm"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/CounterStrike/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/CounterStrike/*.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/CounterStrike/*.asm"
 )
 list(FILTER SOURCES EXCLUDE REGEX ".*/ext/detours/.*")
 list(FILTER SOURCES EXCLUDE REGEX ".*/Driver/.*")
 message(STATUS "DLL sources found: ${SOURCES}")
 
 file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/*.inl"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/CounterStrike/*.h"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/CounterStrike/*.inl"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/*.inl"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/CounterStrike/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/CounterStrike/*.inl"
 )
 list(FILTER HEADERS EXCLUDE REGEX ".*/ext/detours/.*")
 
 add_library(ProcessHooker SHARED ${SOURCES} ${HEADERS})
 target_compile_features(ProcessHooker PRIVATE cxx_std_17)
 target_include_directories(ProcessHooker PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_options(ProcessHooker PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/Y->)
 target_compile_definitions(ProcessHooker PRIVATE WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_link_libraries(ProcessHooker PRIVATE detours ${NTDLL_LIB})
@@ -75,8 +75,8 @@ target_compile_options(ProcessHooker PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/FIwind
 
 # --- Loader : static lib + thin exe ---------------------------------------
 file(GLOB_RECURSE LOADER_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/Loader/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Loader/*.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader/*.c")
 set(LOADER_LIB_SOURCES ${LOADER_SOURCES})
 list(FILTER LOADER_LIB_SOURCES EXCLUDE REGEX ".*/Loader/Main\\.cpp$")
 message(STATUS "Loader sources found: ${LOADER_SOURCES}")
@@ -84,12 +84,12 @@ message(STATUS "Loader sources found: ${LOADER_SOURCES}")
 add_library(LoaderLib STATIC ${LOADER_LIB_SOURCES})
 target_compile_features(LoaderLib PUBLIC cxx_std_17)
 target_include_directories(LoaderLib PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/Loader"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_definitions(LoaderLib PUBLIC WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_link_libraries(LoaderLib PUBLIC ntdll_handler)
 
-add_executable(Loader "${CMAKE_CURRENT_SOURCE_DIR}/Loader/Main.cpp")
+add_executable(Loader "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader/Main.cpp")
 target_link_libraries(Loader PRIVATE LoaderLib)
 add_dependencies(Loader ProcessHooker)
 # The manual mapper copies the compiled Shellcode() function byte-for-byte into the
@@ -100,24 +100,24 @@ target_link_options(Loader PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/INCREMENTAL:NO>)
 
 # --- AntiCheatTester : static lib + thin exe ------------------------------
 file(GLOB_RECURSE TESTER_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/AntiCheatTester/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/AntiCheatTester/*.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat/*.c")
 set(TESTER_LIB_SOURCES ${TESTER_SOURCES})
-list(FILTER TESTER_LIB_SOURCES EXCLUDE REGEX ".*/AntiCheatTester/Main\\.cpp$")
+list(FILTER TESTER_LIB_SOURCES EXCLUDE REGEX ".*/Argus-AntiCheat/Main\\.cpp$")
 message(STATUS "Tester sources found: ${TESTER_SOURCES}")
 
 add_library(AntiCheatLib STATIC ${TESTER_LIB_SOURCES})
 target_compile_features(AntiCheatLib PUBLIC cxx_std_17)
 target_include_directories(AntiCheatLib PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/AntiCheatTester"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_definitions(AntiCheatLib PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_link_libraries(AntiCheatLib PUBLIC ntdll_handler d3d11 dxgi d3dcompiler ws2_32)
 target_compile_options(AntiCheatLib PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/Od /Ob0 /Zi>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-O0 -g>)
 
-add_executable(AntiCheatTester "${CMAKE_CURRENT_SOURCE_DIR}/AntiCheatTester/Main.cpp")
+add_executable(AntiCheatTester "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat/Main.cpp")
 target_link_libraries(AntiCheatTester PRIVATE AntiCheatLib)
 target_link_options(AntiCheatTester PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/DEBUG /DYNAMICBASE:NO>)
@@ -130,13 +130,13 @@ add_dependencies(AntiCheatTester ProcessHooker)
 # exercise it directly. It is a separate compile of those units from the DLL,
 # so the two targets never clash.
 add_library(CheatBaseSdk STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Memory/Memory.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Memory/PatternScan.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Utils/Helper.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Logger/Logger.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Memory/Memory.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Memory/PatternScan.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Utils/Helper.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Logger/Logger.cpp")
 target_compile_features(CheatBaseSdk PUBLIC cxx_std_17)
 target_include_directories(CheatBaseSdk PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_definitions(CheatBaseSdk PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_link_libraries(CheatBaseSdk PUBLIC psapi)
 
@@ -145,30 +145,30 @@ target_link_libraries(CheatBaseSdk PUBLIC psapi)
 # in-tree Test helpers (IsInValidMemoryRegion, mutation harness). Linked into
 # the suite so the obfuscation can be exercised and asserted in-process.
 add_library(CheatBaseObf STATIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/SpoofReturnAddress/SpoofRet.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/SpoofReturnAddress/spoofer.asm"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Polymorphic.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Primitives.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Junk.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Helpers/Helper.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/Obfuscation/Polymorphism/Mutators/Mutate.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/sdk/Test/Test.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src/ext/minhook/hde/hde64.c")  # HDE disassembler used by the polymorphic engine
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/SpoofReturnAddress/SpoofRet.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/SpoofReturnAddress/spoofer.asm"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Polymorphic.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Primitives.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Junk.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Helpers/Helper.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Mutators/Mutate.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Test/Test.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/minhook/hde/hde64.c")  # HDE disassembler used by the polymorphic engine
 target_compile_features(CheatBaseObf PUBLIC cxx_std_17)
 target_include_directories(CheatBaseObf PUBLIC
-    "${CMAKE_CURRENT_SOURCE_DIR}/CheatCodeBase/src")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_definitions(CheatBaseObf PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
 # --- TestingSuite : links the module libraries ----------------------------
 file(GLOB_RECURSE SUITE_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite/*.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite/*.c")
 message(STATUS "Suite sources found: ${SUITE_SOURCES}")
 
 add_executable(TestSuite ${SUITE_SOURCES})
 target_compile_features(TestSuite PRIVATE cxx_std_17)
 target_include_directories(TestSuite PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/TestingSuite")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite")
 target_link_libraries(TestSuite PRIVATE
     AntiCheatLib        # all AntiCheatTester code (minus its main)
     LoaderLib           # all Loader code (minus its main)

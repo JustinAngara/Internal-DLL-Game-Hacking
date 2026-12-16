@@ -6,7 +6,7 @@
 #include <memory>
 
 // the loader's REAL manual mapper (bypasses SR_ManualMap's hard-coded path)
-#include "../../../Loader/ManualMap/ManualMap.h"
+#include "../../../Hermes-Loader/ManualMap/ManualMap.h"
 
 namespace
 {

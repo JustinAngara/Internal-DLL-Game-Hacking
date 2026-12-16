@@ -1,5 +1,5 @@
 #include "Steps.h"
-#include "../../../CheatCodeBase/src/sdk/Math/Math.h"
+#include "../../../Neoptolemus-Hack/src/sdk/Math/Math.h"
 
 bool Steps::Vec::RunVec3Ops()
 {

@@ -1,4 +1,4 @@
-#include "StringSteps.h"
+#include "Steps.h"
 #include "../../../CheatCodeBase/src/sdk/Utils/Helper.h"
 
 std::wstring Steps::Str::ToWide(const std::string& s)    { return Helper::str2wstr(s); }

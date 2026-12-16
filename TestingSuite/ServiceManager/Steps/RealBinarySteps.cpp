@@ -1,5 +1,12 @@
-#include "RealBinarySteps.h"
+#include "Steps.h"
 #include <TlHelp32.h>
+#include <thread>
+#include <atomic>
+#include <chrono>
+#include <memory>
+
+// the loader's REAL manual mapper (bypasses SR_ManualMap's hard-coded path)
+#include "../../../Loader/ManualMap/ManualMap.h"
 
 namespace
 {
@@ -10,6 +17,14 @@ namespace
 		return sl == std::wstring::npos ? L"" : s.substr(0, sl + 1);
 	}
 	bool Exists(const std::wstring& p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
+	std::string Narrow(const std::wstring& w)
+	{
+		if (w.empty()) return {};
+		int n = WideCharToMultiByte(CP_ACP, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+		std::string s(n, '\0');
+		WideCharToMultiByte(CP_ACP, 0, w.c_str(), (int)w.size(), s.data(), n, nullptr, nullptr);
+		return s;
+	}
 }
 
 std::wstring Steps::Bin::PathNextToSelf(const wchar_t* fileName)
@@ -128,4 +143,122 @@ void Steps::Bin::Teardown(AcProc& p)
 			} while (Process32NextW(snap, &pe));
 		CloseHandle(snap);
 	}
+}
+
+// The actual journey. Runs on a worker thread (see RunLoaderInjection) because a
+// loader method such as SetWindowsHookEx issues a cross-process SendMessage that
+// can block indefinitely if the target's UI thread is wedged.
+static Steps::Bin::LoaderRun RunLoaderInjectionImpl(int method)
+{
+	using namespace Steps::Bin;
+	LoaderRun r;
+
+	AcProc ac = LaunchAntiCheat();
+	if (!ac.ok) return r;        // launched stays false
+	r.launched = true;
+
+	// let the anti-cheat spin up, then make sure its modules (kernel32/user32) are
+	// present so the loader's export resolver can find LoadLibraryW/CallNextHookEx.
+	for (int i = 0; i < 5; ++i) { Feed(ac); Sleep(400); }
+	Steps::Process::WaitUntilModulesReady(ac.pi.dwProcessId, 3000);
+
+	const std::wstring dll = Steps::Injection::DllPathNextToSelf();
+
+	if (method == Steps::Loader::ManualMap)
+	{
+		// the loader's own manual mapper, pointed at OUR dll (not its hard-coded path)
+		r.status = ManualMap(ac.pi.hProcess, Narrow(dll).c_str()) ? 0 : 1;
+	}
+	else
+	{
+		r.status = Steps::Loader::Inject(ac.pi.hProcess, dll,
+			static_cast<Steps::Loader::Method>(method), nullptr);
+	}
+
+	// manual mapping deliberately does NOT link the module into the PEB, so only
+	// poll the module list for the LoadLibrary-based methods.
+	if (method != Steps::Loader::ManualMap)
+	{
+		for (int i = 0; i < 12 && !r.mapped; ++i)
+		{
+			r.mapped = Steps::Process::HasModule(ac.pi.dwProcessId, L"ProcessHooker.dll");
+			Feed(ac); Sleep(400);
+		}
+	}
+
+	for (int i = 0; i < 6; ++i) { Feed(ac); Sleep(400); }   // let the cheat's payload thread run
+	const std::string out = ReadOutput(ac);
+	// The injected cheat's CounterStrikeThread prints "bang" via std::cout. This is
+	// best-effort evidence only: the DLL's C++ stream buffer may not flush before we
+	// read, so a mapped module is the authoritative proof the cheat was delivered.
+	r.payloadRan = out.find("bang") != std::string::npos;
+	r.survived   = Alive(ac);
+
+	Teardown(ac);
+	return r;
+}
+
+// Kill every AntiCheatTester.exe (used as a watchdog unblock -- a dead target makes
+// any pending cross-process SendMessage in the loader return at once).
+static void KillAllAntiCheat()
+{
+	HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	if (snap == INVALID_HANDLE_VALUE) return;
+	PROCESSENTRY32W pe{}; pe.dwSize = sizeof(pe);
+	if (Process32FirstW(snap, &pe))
+		do {
+			if (_wcsicmp(pe.szExeFile, L"AntiCheatTester.exe") == 0)
+			{
+				HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pe.th32ProcessID);
+				if (h) { TerminateProcess(h, 0); CloseHandle(h); }
+			}
+		} while (Process32NextW(snap, &pe));
+	CloseHandle(snap);
+}
+
+// Sentinel status for a method whose worker never returned within the cap.
+static constexpr DWORD SR_WATCHDOG_TIMEOUT = 0xDEAD0001;
+
+Steps::Bin::LoaderRun Steps::Bin::RunLoaderInjection(int method)
+{
+	// Run the journey on a worker so a blocking loader method cannot wedge the suite.
+	// Legit methods finish in ~15-20s (the loader's own remote timeout is 5s); on
+	// overrun try killing the AC to unblock, and if the worker is stuck in an
+	// un-interruptible loop, abandon (detach) it and report a watchdog timeout.
+	constexpr DWORD kCapMs   = 25000;
+	constexpr DWORD kGraceMs = 4000;
+
+	auto shared = std::make_shared<LoaderRun>();
+	auto done   = std::make_shared<std::atomic<bool>>(false);
+	const DWORD start = GetTickCount();
+
+	std::thread worker([method, shared, done]
+	{
+		*shared = RunLoaderInjectionImpl(method);
+		done->store(true);
+	});
+
+	while (!done->load() && GetTickCount() - start < kCapMs)
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+	if (!done->load())
+	{
+		KillAllAntiCheat();   // try to unblock a wedged cross-process call
+		const DWORD g = GetTickCount();
+		while (!done->load() && GetTickCount() - g < kGraceMs)
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	}
+
+	if (done->load())
+	{
+		worker.join();
+		return *shared;
+	}
+
+	// still stuck: leak the worker (it dies with the process) and report a timeout.
+	worker.detach();
+	LoaderRun out;
+	out.launched = true;
+	out.status   = SR_WATCHDOG_TIMEOUT;
+	return out;
 }

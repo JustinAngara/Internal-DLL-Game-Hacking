@@ -8,7 +8,7 @@
 #include "../Regression/Regression.h"
 #include "../Interactive/Interactive.h"
 
-void Runner::Run(bool interactive)
+int Runner::Run(bool interactive)
 {
 	Sanity s{};
 	Smoke sm{};
@@ -31,6 +31,14 @@ void Runner::Run(bool interactive)
 	{
 		for (auto* p : suites) p->printAnalysis();
 	}
+
+	// tally failures across every suite so the caller can set the exit code
+	int failures = 0;
+	for (auto* p : suites)
+		for (const auto& tc : p->getCases())
+			if (tc.isRan && !tc.isPassed) ++failures;
+
+	return failures;
 }
 
 
@@ -42,5 +50,6 @@ int main(int argc, char** argv)
 		std::string a = argv[i];
 		if (a == "--report" || a == "-r") interactive = false;   // force static tables
 	}
-	Runner::Run(interactive);
+	// non-zero exit when any case failed, so CI (and `--report`) reflects pass/fail
+	return Runner::Run(interactive) == 0 ? 0 : 1;
 }

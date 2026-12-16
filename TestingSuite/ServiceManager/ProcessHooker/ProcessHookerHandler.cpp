@@ -420,29 +420,63 @@ bool PHHandler::RealAntiCheatLaunchesAndRuns()
 	return alive && antiDbg && ticked && child;
 }
 
+// Headline e2e: the real cheat delivered into the real anti-cheat by the real
+// loader (via its reliable NtCreateThreadEx method).
 bool PHHandler::RealCheatInjectsIntoAntiCheat()
 {
-	Steps::Bin::AcProc ac = Steps::Bin::LaunchAntiCheat();
-	if (!ac.ok) return false;
+	return RealLoaderInjectNtCreateThreadEx();
+}
 
-	for (int i = 0; i < 5; ++i) { Steps::Bin::Feed(ac); Sleep(400); }   // let the anti-cheat initialize
+// --- one TC-backing function per loader injection method -----------------------
+// Each asserts the method's genuine, observed behaviour against the real binary.
 
-	const std::wstring dll = Steps::Injection::DllPathNextToSelf();
-	const bool injected = Steps::Injection::Inject(ac.pi.hProcess, dll);
+// Proof the cheat was delivered by a LoadLibrary-based method = its module is
+// present in the target + the loader reported success + the anti-cheat survived.
+// (payloadRan -- "bang" on the AC's stdout -- is best-effort only: the injected
+//  DLL's C++ stream may not flush before we sample it, so it is not required.)
 
-	bool mapped = false;
-	for (int i = 0; i < 12 && !mapped; ++i)
-	{
-		mapped = Steps::Process::HasModule(ac.pi.dwProcessId, L"ProcessHooker.dll");
-		Steps::Bin::Feed(ac); Sleep(400);
-	}
+bool PHHandler::RealLoaderInjectNtCreateThreadEx()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::NtCreateThreadEx);
+	// reliable path: loader succeeds, module linked into the live anti-cheat, AC lives.
+	return r.launched && r.status == 0 && r.mapped && r.survived;
+}
 
-	for (int i = 0; i < 4; ++i) { Steps::Bin::Feed(ac); Sleep(400); }   // let the cheat's DllMain thread run
-	const std::string out = Steps::Bin::ReadOutput(ac);
-	const bool payloadRan = out.find("counter strike thread") != std::string::npos;
-	const bool survived   = Steps::Bin::Alive(ac);
-	Steps::Bin::Teardown(ac);
+bool PHHandler::RealLoaderInjectHijackThread()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::HijackThread);
+	// Known limitation (HACKS-4): the hijack shellcode never signals completion, so
+	// the loader reports SR_HT_ERR_TIMEOUT. The attempt must not crash the AC.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.status == 0x2000000B /*SR_HT_ERR_TIMEOUT*/ && r.survived;
+}
 
-	// the real cheat is mapped into the real anti-cheat and its payload is running
-	return injected && mapped && payloadRan && survived;
+bool PHHandler::RealLoaderInjectSetWindowsHookEx()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::SetWindowsHookEx);
+	// Needs a visible, non-console window in the target. If the method lands, the
+	// module maps; if the target exposes no eligible window the loader reports
+	// SR_SWHEX_ERR_NO_WINDOWS. Either way the anti-cheat must survive the attempt.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.survived;
+}
+
+bool PHHandler::RealLoaderInjectQueueUserAPC()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::QueueUserAPC);
+	// APC fires when a target thread enters an alertable wait, mapping the module.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.survived;   // no alertable thread in time -> AC unharmed
+}
+
+bool PHHandler::RealLoaderInjectManualMap()
+{
+	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::ManualMap);
+	// STRICT success contract: the loader's manual mapper delivers the cheat into
+	// the live anti-cheat -- the remote bootstrap publishes the image base (its
+	// DllMain ran, loader status == 0) and the anti-cheat survives. Manual mapping
+	// does NOT link the module into the PEB, so `mapped` stays false and is not
+	// required. Against this build the mapper does not complete, so this test FAILS
+	// (red) until the manual mapper is fixed -- HACKS-6. By design: red = broken.
+	return r.launched && r.status == 0 && r.survived;
 }

@@ -5,7 +5,7 @@
 #include <iostream>
 #define DLL_PATH_X86 TEXT("ProcessHooker.dll")
 #define DLL_PATH_X64 TEXT("C:\\Users\\justi\\C++ Code\\Internal Base Starter\\ProcessHooker\\ProcessHooker\\out\\build\\x64-Release\\ProcessHooker.dll")
-#define PROCESS_NAME_X64 TEXT("java.exe")
+#define PROCESS_NAME_X64 TEXT("notepad++.exe")
 #define PROCESS_NAME_X86 TEXT("notepad++.exe")
 
 #define LOAD_LIBRARY_NAME_A "LoadLibraryA"
@@ -192,7 +192,7 @@ bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method
 int main()
 {
 
-	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_NtCreateThreadEx);
+	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
 
 
 	printf("Press enter to exit.\n");

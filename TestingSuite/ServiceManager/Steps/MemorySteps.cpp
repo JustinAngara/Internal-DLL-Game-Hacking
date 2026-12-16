@@ -1,4 +1,4 @@
-#include "MemorySteps.h"
+#include "Steps.h"
 #include "../../../CheatCodeBase/src/sdk/Memory/Memory.h"
 
 int       Steps::Mem::NopConstant()                       { return Memory::NOP; }

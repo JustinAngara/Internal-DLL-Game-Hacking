@@ -10,14 +10,14 @@ the migration without touching anything else.
 ## Build
 Standalone — **not** part of the main usermode CMake build. From this folder:
 
-```
+
 build.cmd            # Release by default
 build.cmd Debug
-```
+
 
 Produces `Cerberus.sys` (+ `CerberusTest.exe`). Set `-DSIGN_CERT_NAME=...` to
 test-sign.
 
-> Note: `src/driver.c` and `include/procdriver_ioctl.h` are currently a straight
-> copy of the original single driver and are **identical** to Erebus's. Diverge
-> them as the cheat/anti-cheat drivers grow apart.
+Note: `src/driver.c` and `include/procdriver_ioctl.h` are currently a straight
+copy of the original single driver and are **identical** to Erebus's. Diverge
+them as the cheat/anti-cheat drivers grow apart.

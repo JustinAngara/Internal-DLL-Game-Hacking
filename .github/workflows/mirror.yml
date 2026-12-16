@@ -1,0 +1,50 @@
+name: Publish component mirrors
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - prefix: Neoptolemus-Hack
+            repo: Neoptolemus-Hack
+          - prefix: Argus-AntiCheat
+            repo: Argus-AntiCheat
+          - prefix: Hygieia-TestingSuite
+            repo: Hygieia-TestingSuite
+          - prefix: Hermes-Loader
+            repo: Hermes-Loader
+          - prefix: Driver/Erebus-CheatDriver
+            repo: Erebus-CheatDriver
+          - prefix: Driver/Cerberus-AntiCheatDriver
+            repo: Cerberus-AntiCheatDriver
+    steps:
+      - name: Checkout monorepo (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Split ${{ matrix.prefix }} and push to ${{ matrix.repo }}
+        env:
+          TOKEN: ${{ secrets.MIRROR_PUSH_TOKEN }}
+          OWNER: JustinAngara
+        run: |
+          set -euo pipefail
+          git config user.name "mirror-bot"
+          git config user.email "mirror-bot@users.noreply.github.com"
+          # Rebuild a root-hoisted history containing only this component.
+          git subtree split --prefix="${{ matrix.prefix }}" -b split-branch
+          # Overwrite the mirror's main with it (mirrors are derived, not edited).
+          git push --force \
+            "https://x-access-token:${TOKEN}@github.com/${OWNER}/${{ matrix.repo }}.git" \
+            split-branch:main

@@ -138,27 +138,12 @@ bool ManualMap(HANDLE hProc, const char* szDllFile)
 
 	CloseHandle(hThread);
 
-	// Wait for the remote shellcode to publish the mapped base via hMod, but bound
-	// the wait: if the target dies or its entry never completes, ReadProcessMemory
-	// stops succeeding and this must not spin forever (HACKS-6).
 	HINSTANCE hCheck = NULL;
-	DWORD waitStart = GetTickCount();
 	while (!hCheck)
 	{
 		MANUAL_MAPPING_DATA data_checked{ 0 };
-		if (!ReadProcessMemory(hProc, pTargetBase, &data_checked, sizeof(data_checked), nullptr))
-		{
-			// target gone / unreadable -- give up rather than hang
-			VirtualFreeEx(hProc, pShellcode, 0, MEM_RELEASE);
-			return false;
-		}
+		ReadProcessMemory(hProc, pTargetBase, &data_checked, sizeof(data_checked), nullptr);
 		hCheck = data_checked.hMod;
-
-		if (!hCheck && GetTickCount() - waitStart > 5000)
-		{
-			VirtualFreeEx(hProc, pShellcode, 0, MEM_RELEASE);
-			return false;
-		}
 		Sleep(10);
 	}
 
@@ -168,15 +153,7 @@ bool ManualMap(HANDLE hProc, const char* szDllFile)
 }
 
 
-// This function is copied byte-for-byte into the TARGET process and executed
-// there, so it must be fully self-contained: NO compiler-inserted calls back into
-// the loader's address space. /GS stack cookies (__security_cookie /
-// __security_check_cookie) and /RTC runtime checks both emit such references and
-// make the remote thread fault before it can publish hMod. Strip them for this
-// one function so manual mapping actually completes in the target.
-#pragma runtime_checks("", off)
-#pragma strict_gs_check(push, off)
-__declspec(safebuffers) void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
+void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
 {
 	if (!pData)
 	{
@@ -259,5 +236,3 @@ __declspec(safebuffers) void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
 
 	pData->hMod = reinterpret_cast<HINSTANCE>(pBase);
 }
-#pragma strict_gs_check(pop)
-#pragma runtime_checks("", restore)

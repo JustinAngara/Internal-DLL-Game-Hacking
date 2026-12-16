@@ -25,6 +25,25 @@
 #define PROCESS_NAME	PROCESS_NAME_X86
 #endif
 
+// A bitness mismatch (e.g. a 32-bit notepad++ vs an x64 loader/DLL, or vice versa)
+// makes every injection method fail or corrupt the target. Confirm the target runs
+// under the same WOW64 state as this loader before doing anything. (From the manual
+// mapping reference's main.cpp.)
+bool IsCorrectTargetArchitecture(HANDLE hProc)
+{
+	BOOL bTarget = FALSE;
+	if (!IsWow64Process(hProc, &bTarget))
+	{
+		printf("Can't confirm target process architecture: 0x%X\n", GetLastError());
+		return false;
+	}
+
+	BOOL bHost = FALSE;
+	IsWow64Process(GetCurrentProcess(), &bHost);
+
+	return (bTarget == bHost);
+}
+
 int ManualMapEntry(const TCHAR* szProc)
 {
 	// print proc
@@ -65,6 +84,13 @@ int ManualMapEntry(const TCHAR* szProc)
 		return 0;
 	}
 
+	if (!IsCorrectTargetArchitecture(hProc))
+	{
+		printf("Invalid target process (architecture mismatch).\n");
+		CloseHandle(hProc);
+		system("PAUSE");
+		return 0;
+	}
 
 	if (!ManualMap(hProc, szDllFile))
 	{
@@ -130,6 +156,13 @@ bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method
 		return false;
 	}
 
+	if (!IsCorrectTargetArchitecture(hProc))
+	{
+		printf("Invalid target process (architecture mismatch).\n");
+		CloseHandle(hProc);
+		return false;
+	}
+
 	auto len = _tcslen(szPath) * sizeof(TCHAR);
 	void * pArg = VirtualAllocEx(hProc, nullptr, len, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
 	if (!pArg)
@@ -192,12 +225,11 @@ bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method
 int main()
 {
 
-	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
+	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_HijackThread);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_NtCreateThreadEx);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_QueueUserAPC);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_SetWindowsHookEx);
-
 
 	printf("Press enter to exit.\n");
 	std::cin.get();

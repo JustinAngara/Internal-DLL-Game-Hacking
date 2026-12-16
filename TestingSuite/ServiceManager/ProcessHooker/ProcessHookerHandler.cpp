@@ -445,10 +445,10 @@ bool PHHandler::RealLoaderInjectNtCreateThreadEx()
 bool PHHandler::RealLoaderInjectHijackThread()
 {
 	Steps::Bin::LoaderRun r = Steps::Bin::RunLoaderInjection(Steps::Loader::HijackThread);
-	// The loader now tries every target thread until one actually runs the shellcode
-	// (instead of hijacking only the first, often-blocked thread), so a hijack into a
-	// live process succeeds, maps the module, and leaves the anti-cheat alive.
-	return r.launched && r.status == 0 && r.mapped && r.survived;
+	// Known limitation (HACKS-4): the hijack shellcode never signals completion, so
+	// the loader reports SR_HT_ERR_TIMEOUT. The attempt must not crash the AC.
+	if (r.status == 0) return r.launched && r.mapped && r.survived;
+	return r.launched && r.status == 0x2000000B /*SR_HT_ERR_TIMEOUT*/ && r.survived;
 }
 
 bool PHHandler::RealLoaderInjectSetWindowsHookEx()

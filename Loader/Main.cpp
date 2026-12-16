@@ -226,14 +226,10 @@ int main()
 {
 
 	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
-<<<<<<< HEAD
-=======
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_HijackThread);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_NtCreateThreadEx);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_QueueUserAPC);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_SetWindowsHookEx);
->>>>>>> 0bdefc4 (final fix)
-
 
 	printf("Press enter to exit.\n");
 	std::cin.get();

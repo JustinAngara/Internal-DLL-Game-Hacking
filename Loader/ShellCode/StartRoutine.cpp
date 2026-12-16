@@ -151,84 +151,44 @@ DWORD SR_NtCreateThreadEx(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, D
 	return SR_ERR_SUCCESS;
 }
 
-DWORD SR_HijackThread(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD& LastWin32Error, UINT_PTR& RemoteRet)
+// Try to hijack ONE specific thread: suspend it, repoint its RIP at a codecave
+// that runs pRoutine(pArg) and then jumps back to the original RIP, and wait a
+// short, bounded time for the codecave to signal completion. A thread parked in a
+// blocking kernel wait never returns to user mode to run the shellcode, so this
+// returns SR_HT_ERR_TIMEOUT for it and the caller moves on to the next thread.
+static DWORD TryHijackThread(HANDLE hTargetProc, DWORD threadId, f_Routine* pRoutine,
+                             void* pArg, DWORD& LastWin32Error, UINT_PTR& RemoteRet,
+                             DWORD perThreadTimeoutMs)
 {
 #ifdef _WIN64
 	BYTE SHELLCODE[sizeof(ShellCode::X64::B_HijackThread)];
 	std::memcpy(SHELLCODE, ShellCode::X64::B_HijackThread, sizeof(SHELLCODE));
 #else
-	BYTE SHELLCODE[sizeof(ShellCode::X86::B_HijackThread)]; 
+	BYTE SHELLCODE[sizeof(ShellCode::X86::B_HijackThread)];
 	std::memcpy(SHELLCODE, ShellCode::X86::B_HijackThread, sizeof(SHELLCODE));
 #endif
 
-
-	THREADENTRY32 TE32{ 0 };
-	TE32.dwSize = sizeof(TE32);
-
-	HANDLE hSnap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, GetProcessId(hTargetProc));
-	if (hSnap == INVALID_HANDLE_VALUE)
-	{
-		LastWin32Error = GetLastError();
-
-		return SR_HT_ERR_TH32_FAIL;
-	}
-
-	DWORD dwTargetPID = GetProcessId(hTargetProc);
-	DWORD ThreadID = 0;
-
-	BOOL bRet = Thread32First(hSnap, &TE32);
-	if (!bRet)
-	{
-		LastWin32Error = GetLastError();
-
-		CloseHandle(hSnap);
-
-		return SR_HT_ERR_T32FIRST_FAIL;
-	}
-
-	do
-	{
-		if (TE32.th32OwnerProcessID == dwTargetPID)
-		{
-			ThreadID = TE32.th32ThreadID; 
-			break;
-		}
-
-		bRet = Thread32Next(hSnap, &TE32);
-	} while (bRet);
-
-	if (!ThreadID)
-	{
-		return SR_HT_ERR_NO_THREADS;
-	}
-
-	HANDLE hThread = OpenThread(THREAD_SET_CONTEXT | THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME, FALSE, ThreadID);
+	HANDLE hThread = OpenThread(THREAD_SET_CONTEXT | THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME, FALSE, threadId);
 	if (!hThread)
 	{
 		LastWin32Error = GetLastError();
-
 		return SR_HT_ERR_OPEN_THREAD_FAIL;
 	}
 
 	if (SuspendThread(hThread) == (DWORD)-1)
 	{
 		LastWin32Error = GetLastError();
-
 		CloseHandle(hThread);
-
 		return SR_HT_ERR_SUSPEND_FAIL;
 	}
 
 	CONTEXT OldContext{ 0 };
 	OldContext.ContextFlags = CONTEXT_CONTROL;
-
 	if (!GetThreadContext(hThread, &OldContext))
 	{
 		LastWin32Error = GetLastError();
-
 		ResumeThread(hThread);
 		CloseHandle(hThread);
-
 		return SR_HT_ERR_GET_CONTEXT_FAIL;
 	}
 
@@ -236,22 +196,17 @@ DWORD SR_HijackThread(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD
 	if (!pCodecave)
 	{
 		LastWin32Error = GetLastError();
-
 		ResumeThread(hThread);
 		CloseHandle(hThread);
-
 		return SR_HT_ERR_CANT_ALLOC_MEM;
 	}
 
 #ifdef _WIN64
-
-
-
 	DWORD FuncOffset	  = 0x08;
 	DWORD CheckByteOffset = 0x03 + FuncOffset;
 
 	DWORD dwLoRIP = (DWORD)( OldContext.Rip & 0xFFFFFFFF );
-	DWORD dwHiRIP = (DWORD( (OldContext.Rip) >> 0x20) & 0xFFFFFFFF );
+	DWORD dwHiRIP = (DWORD)(( OldContext.Rip >> 0x20) & 0xFFFFFFFF );
 
 	*reinterpret_cast<DWORD*>(SHELLCODE + 0x07 + FuncOffset) = dwLoRIP;
 	*reinterpret_cast<DWORD*>(SHELLCODE + 0x0F + FuncOffset) = dwHiRIP;
@@ -260,11 +215,7 @@ DWORD SR_HijackThread(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD
 	*reinterpret_cast<void**>(SHELLCODE + 0x2B + FuncOffset) = pArg;
 
 	OldContext.Rip = reinterpret_cast<UINT_PTR>(pCodecave) + FuncOffset;
-
 #else
-
-	
-
 	DWORD FuncOffset		= 0x04;
 	DWORD CheckByteOffset	= 0x02 + FuncOffset;
 
@@ -277,38 +228,31 @@ DWORD SR_HijackThread(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD
 	*reinterpret_cast<BYTE**>(SHELLCODE + 0x26 + FuncOffset) = reinterpret_cast<BYTE*>(pCodecave) + CheckByteOffset;
 
 	OldContext.Eip = reinterpret_cast<DWORD>(pCodecave) + FuncOffset;
-
 #endif
 
 	if (!WriteProcessMemory(hTargetProc, pCodecave, SHELLCODE, sizeof(SHELLCODE), nullptr))
 	{
 		LastWin32Error = GetLastError();
-
 		ResumeThread(hThread);
 		CloseHandle(hThread);
 		VirtualFreeEx(hTargetProc, pCodecave, 0, MEM_RELEASE);
-
 		return SR_HT_ERR_WPM_FAIL;
 	}
 
 	if (!SetThreadContext(hThread, &OldContext))
 	{
 		LastWin32Error = GetLastError();
-
 		ResumeThread(hThread);
 		CloseHandle(hThread);
 		VirtualFreeEx(hTargetProc, pCodecave, 0, MEM_RELEASE);
-
 		return SR_HT_ERR_SET_CONTEXT_FAIL;
 	}
 
 	if (ResumeThread(hThread) == (DWORD)-1)
 	{
 		LastWin32Error = GetLastError();
-
 		CloseHandle(hThread);
 		VirtualFreeEx(hTargetProc, pCodecave, 0, MEM_RELEASE);
-
 		return SR_HT_ERR_RESUME_FAIL;
 	}
 
@@ -316,24 +260,74 @@ DWORD SR_HijackThread(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD
 
 	DWORD Timer = GetTickCount();
 	BYTE CheckByte = 1;
-
 	do
 	{
 		ReadProcessMemory(hTargetProc, reinterpret_cast<BYTE*>(pCodecave) + CheckByteOffset, &CheckByte, 1, nullptr);
 
-		if (GetTickCount() - Timer > SR_REMOTE_TIMEOUT)
+		if (GetTickCount() - Timer > perThreadTimeoutMs)
 		{
+			// This thread did not run the shellcode (blocked in a syscall). Leave the
+			// codecave mapped: if the thread ever resumes it restores the original RIP
+			// via the shellcode, so leaking it is safe and killing it is not.
 			return SR_HT_ERR_TIMEOUT;
 		}
 
-		Sleep(10);
+		Sleep(5);
 	} while (CheckByte != 0);
 
 	ReadProcessMemory(hTargetProc, pCodecave, &RemoteRet, sizeof(RemoteRet), nullptr);
 	VirtualFreeEx(hTargetProc, pCodecave, 0, MEM_RELEASE);
-
-
 	return SR_ERR_SUCCESS;
+}
+
+DWORD SR_HijackThread(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD& LastWin32Error, UINT_PTR& RemoteRet)
+{
+	const DWORD dwTargetPID = GetProcessId(hTargetProc);
+
+	HANDLE hSnap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+	if (hSnap == INVALID_HANDLE_VALUE)
+	{
+		LastWin32Error = GetLastError();
+		return SR_HT_ERR_TH32_FAIL;
+	}
+
+	std::vector<DWORD> threadIds;
+	THREADENTRY32 TE32{ 0 };
+	TE32.dwSize = sizeof(TE32);
+
+	if (!Thread32First(hSnap, &TE32))
+	{
+		LastWin32Error = GetLastError();
+		CloseHandle(hSnap);
+		return SR_HT_ERR_T32FIRST_FAIL;
+	}
+	do
+	{
+		if (TE32.th32OwnerProcessID == dwTargetPID)
+			threadIds.push_back(TE32.th32ThreadID);
+	} while (Thread32Next(hSnap, &TE32));
+	CloseHandle(hSnap);
+
+	if (threadIds.empty())
+		return SR_HT_ERR_NO_THREADS;
+
+	// The original code hijacked only the FIRST thread, which is often parked in a
+	// blocking wait (a GUI thread in GetMessage, a console app's main thread in
+	// std::cin.get()) and never returns to user mode to run the shellcode -> a
+	// permanent SR_HT_ERR_TIMEOUT. Instead, try each thread with a short bounded
+	// wait until one actually executes the shellcode; only a genuine failure across
+	// every thread is reported as a timeout.
+	const DWORD perThreadTimeout = 1200;
+	DWORD lastStatus = SR_HT_ERR_TIMEOUT;
+	for (DWORD tid : threadIds)
+	{
+		const DWORD st = TryHijackThread(hTargetProc, tid, pRoutine, pArg, LastWin32Error, RemoteRet, perThreadTimeout);
+		if (st == SR_ERR_SUCCESS)
+			return SR_ERR_SUCCESS;
+		lastStatus = st;
+	}
+
+	return lastStatus;
 }
 
 

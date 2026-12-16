@@ -8,7 +8,7 @@
 
 - This project is licensed under the [MIT License](https://opensource.org/licenses/mit-license.php) - see the [LICENSE](LICENSE.txt) file for details.
 
-## General Purpose Cheating
+## Neoptolemus - General Purpose Cheating Methods
 
 - Easy General Purpose Cheat Game Engine
 
@@ -16,19 +16,21 @@
 
 - Memory, Math, and Logging Handling  
 
-- Examples
-
-## Obfuscation & Loader
-
 - Polymorphic Engine
+
+- More incoming
+
+# Hermes - Loader
 
 - Spoofing Return Address
 
 - Shellcode Injector Methods
 
-- More incoming
+- Manual Mapping
 
-## Anti-Cheat and Anti-Dbg tester
+- More incoming 
+
+## Argus - Anti-Cheat
 
 - Anti-Debugger (checking anomolies)
 
@@ -36,7 +38,11 @@
 
 - System Thread Detection
 
-- Currently WIP
+- You guessed it, more incoming 
+
+# Hygieia - Testing Suite
+
+- A testing suite for the e2e journey across all projects!
 
 ## Images!
 ![Project Screenshot](images/1.png)

@@ -16,6 +16,3 @@ build.cmd Debug
 Produces `Erebus.sys` (+ `ErebusTest.exe`). Set `-DSIGN_CERT_NAME=...` to
 test-sign.
 
-Note: `src/driver.c` and `include/procdriver_ioctl.h` are currently a straight
-copy of the original single driver and are **identical** to Cerberus's. Diverge
-them as the cheat/anti-cheat drivers grow apart.

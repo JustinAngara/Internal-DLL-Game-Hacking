@@ -138,27 +138,12 @@ bool ManualMap(HANDLE hProc, const char* szDllFile)
 
 	CloseHandle(hThread);
 
-	// Wait for the remote shellcode to publish the mapped base via hMod, but bound
-	// the wait: if the target dies or its entry never completes, ReadProcessMemory
-	// stops succeeding and this must not spin forever (HACKS-6).
 	HINSTANCE hCheck = NULL;
-	DWORD waitStart = GetTickCount();
 	while (!hCheck)
 	{
 		MANUAL_MAPPING_DATA data_checked{ 0 };
-		if (!ReadProcessMemory(hProc, pTargetBase, &data_checked, sizeof(data_checked), nullptr))
-		{
-			// target gone / unreadable -- give up rather than hang
-			VirtualFreeEx(hProc, pShellcode, 0, MEM_RELEASE);
-			return false;
-		}
+		ReadProcessMemory(hProc, pTargetBase, &data_checked, sizeof(data_checked), nullptr);
 		hCheck = data_checked.hMod;
-
-		if (!hCheck && GetTickCount() - waitStart > 5000)
-		{
-			VirtualFreeEx(hProc, pShellcode, 0, MEM_RELEASE);
-			return false;
-		}
 		Sleep(10);
 	}
 

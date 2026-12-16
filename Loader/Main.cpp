@@ -192,11 +192,7 @@ bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method
 int main()
 {
 
-	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
-	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_HijackThread);
-	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_NtCreateThreadEx);
-	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_QueueUserAPC);
-	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_SetWindowsHookEx);
+	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
 
 
 	printf("Press enter to exit.\n");

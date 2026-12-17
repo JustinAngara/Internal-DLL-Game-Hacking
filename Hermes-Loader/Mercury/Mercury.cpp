@@ -89,7 +89,7 @@ bool ManualMapHeadless(HANDLE hProcess, const std::vector<BYTE>& dllData)
 	return true;
 }
 
-int Mercury::Run(const std::wstring TARGET_PROCESS, const std::wstring DLL_PATH)
+int Mercury::Run(const std::wstring& TARGET_PROCESS, const std::wstring& DLL_PATH)
 {
 	DWORD pid = GetProcessIdByName(TARGET_PROCESS);
 	if (pid == 0) return 0;

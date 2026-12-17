@@ -20,5 +20,5 @@
 #include <fstream>
 namespace Mercury
 {
-	int Run(const std::wstring TARGET_PROCESS, const std::wstring DLL_PATH);
+	int Run(const std::wstring& TARGET_PROCESS, const std::wstring& DLL_PATH);
 }

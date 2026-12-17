@@ -1,6 +1,14 @@
 #include "ShellCode/StartRoutine.h"
 #include "ManualMap/ManualMap.h"
 
+// Only Mercury's public entry point is needed here. Including the full
+// "Mercury/Mercury.h" drags in Mercury/Globals.h, whose MANUAL_MAPPING_DATA and
+// f_GetProcAddress collide with the legacy ManualMap/ManualMap.h types included
+// above (same names, different signatures -> redefinition errors). Forward-declare
+// the one function Main actually calls; Mercury.cpp still links Injectorv2.lib.
+#include <string>
+namespace Mercury { int Run(const std::wstring TARGET_PROCESS, const std::wstring DLL_PATH); }
+
 #include <TlHelp32.h>
 #include <iostream>
 #define DLL_PATH_X86 TEXT("ProcessHooker.dll")
@@ -25,10 +33,20 @@
 #define PROCESS_NAME	PROCESS_NAME_X86
 #endif
 
-// A bitness mismatch (e.g. a 32-bit notepad++ vs an x64 loader/DLL, or vice versa)
-// makes every injection method fail or corrupt the target. Confirm the target runs
-// under the same WOW64 state as this loader before doing anything. (From the manual
-// mapping reference's main.cpp.)
+
+static std::wstring TCharToWide(const TCHAR* s)
+{
+#ifdef UNICODE
+	return std::wstring(s ? s : L"");
+#else
+	if (!s || !*s) return L"";
+	int n = MultiByteToWideChar(CP_ACP, 0, s, -1, nullptr, 0);   // includes null terminator
+	std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+	if (n > 1) MultiByteToWideChar(CP_ACP, 0, s, -1, w.data(), n);
+	return w;
+#endif
+}
+
 bool IsCorrectTargetArchitecture(HANDLE hProc)
 {
 	BOOL bTarget = FALSE;
@@ -42,6 +60,13 @@ bool IsCorrectTargetArchitecture(HANDLE hProc)
 	IsWow64Process(GetCurrentProcess(), &bHost);
 
 	return (bTarget == bHost);
+}
+
+int MercuryEntry(const TCHAR* szProc, const TCHAR* dllPath)
+{
+	std::wstring proc = TCharToWide(szProc);
+	std::wstring dll  = TCharToWide(dllPath);
+	return Mercury::Run(proc, dll);
 }
 
 int ManualMapEntry(const TCHAR* szProc)
@@ -140,12 +165,19 @@ HANDLE GetProcessByName(const TCHAR* szProcName, DWORD dwDesiredAccess = PROCESS
 bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method)
 {
 
+	// custom loaders
 	if (Method == LM_ManualMap)
 	{
 		// manual map special
 		return ManualMapEntry( PROCESS_NAME );
 	}
 
+
+	if (Method == LM_Mercury)
+	{
+		return MercuryEntry( PROCESS_NAME, DLL_PATH );
+	}
+	
 
 	HANDLE hProc = GetProcessByName(szProcess);
 	if (!hProc)
@@ -225,7 +257,8 @@ bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method
 int main()
 {
 
-	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
+	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_Mercury);
+	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_HijackThread);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_NtCreateThreadEx);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_QueueUserAPC);

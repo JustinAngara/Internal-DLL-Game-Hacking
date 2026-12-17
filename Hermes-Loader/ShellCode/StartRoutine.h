@@ -12,7 +12,8 @@ enum LAUNCH_METHOD
 	LM_HijackThread,
 	LM_SetWindowsHookEx,
 	LM_QueueUserAPC,
-	LM_ManualMap
+	LM_ManualMap,
+	LM_Mercury
 };
 
 #ifdef _WIN64

@@ -1,6 +1,9 @@
 #include "ManualMap.h"
 
-void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData);
+// static (internal linkage): this legacy mapper's Shellcode is copied by address
+// within this file only. Mercury's Injectorv2.lib exports its own global Shellcode;
+// keeping ours file-local avoids an LNK2005 duplicate-symbol clash at link time.
+static void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData);
 
 DWORD SR_ManualMap(HANDLE hTargetProc, f_Routine* pRoutine, void* pArg, DWORD& LastWin32Error, UINT_PTR& RemoteRet)
 {
@@ -153,7 +156,7 @@ bool ManualMap(HANDLE hProc, const char* szDllFile)
 }
 
 
-void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
+static void __stdcall Shellcode(MANUAL_MAPPING_DATA* pData)
 {
 	if (!pData)
 	{

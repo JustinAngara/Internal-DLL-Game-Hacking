@@ -1,13 +1,11 @@
 #include "ShellCode/StartRoutine.h"
 #include "ManualMap/ManualMap.h"
 
-// Only Mercury's public entry point is needed here. Including the full
-// "Mercury/Mercury.h" drags in Mercury/Globals.h, whose MANUAL_MAPPING_DATA and
-// f_GetProcAddress collide with the legacy ManualMap/ManualMap.h types included
-// above (same names, different signatures -> redefinition errors). Forward-declare
-// the one function Main actually calls; Mercury.cpp still links Injectorv2.lib.
-#include <string>
-namespace Mercury { int Run(const std::wstring& TARGET_PROCESS, const std::wstring& DLL_PATH); }
+// Mercury's public entry point only. The full "Mercury/Mercury.h" would drag in
+// Mercury/Globals.h, whose MANUAL_MAPPING_DATA / f_GetProcAddress collide with the
+// legacy ManualMap/ManualMap.h types included above. MercuryApi.h declares just
+// Mercury::Run with no internal includes -- one source of truth for the signature.
+#include "Mercury/MercuryApi.h"
 
 #include <TlHelp32.h>
 #include <iostream>

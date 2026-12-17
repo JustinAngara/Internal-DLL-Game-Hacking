@@ -7,7 +7,7 @@
 // above (same names, different signatures -> redefinition errors). Forward-declare
 // the one function Main actually calls; Mercury.cpp still links Injectorv2.lib.
 #include <string>
-namespace Mercury { int Run(const std::wstring TARGET_PROCESS, const std::wstring DLL_PATH); }
+namespace Mercury { int Run(const std::wstring& TARGET_PROCESS, const std::wstring& DLL_PATH); }
 
 #include <TlHelp32.h>
 #include <iostream>

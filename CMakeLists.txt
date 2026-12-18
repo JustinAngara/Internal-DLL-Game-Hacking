@@ -24,7 +24,7 @@ add_library(detours STATIC
     ${DETOURS_DIR}/disolia64.cpp
     ${DETOURS_DIR}/disolarm.cpp
     ${DETOURS_DIR}/disolarm64.cpp
- "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+)
 target_include_directories(detours PUBLIC ${DETOURS_DIR})
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     target_compile_definitions(detours PUBLIC _AMD64_)
@@ -36,7 +36,7 @@ target_compile_options(detours PRIVATE /FIwindows.h)
 # --- NtDll handler (static) : shared so it compiles ONCE -------------------
 add_library(ntdll_handler STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/reserved_windows/ntdll/NtDllHandler.cpp"
- "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+)
 target_compile_features(ntdll_handler PUBLIC cxx_std_17)
 target_include_directories(ntdll_handler PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
@@ -64,7 +64,7 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS
 )
 list(FILTER HEADERS EXCLUDE REGEX ".*/ext/detours/.*")
 
-add_library(ProcessHooker SHARED ${SOURCES} ${HEADERS} "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+add_library(ProcessHooker SHARED ${SOURCES} ${HEADERS})
 target_compile_features(ProcessHooker PRIVATE cxx_std_17)
 target_include_directories(ProcessHooker PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
@@ -81,7 +81,7 @@ set(LOADER_LIB_SOURCES ${LOADER_SOURCES})
 list(FILTER LOADER_LIB_SOURCES EXCLUDE REGEX ".*/Loader/Main\\.cpp$")
 message(STATUS "Loader sources found: ${LOADER_SOURCES}")
 
-add_library(LoaderLib STATIC ${LOADER_LIB_SOURCES} "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+add_library(LoaderLib STATIC ${LOADER_LIB_SOURCES})
 target_compile_features(LoaderLib PUBLIC cxx_std_17)
 target_include_directories(LoaderLib PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader"
@@ -93,7 +93,7 @@ target_link_libraries(LoaderLib PUBLIC ntdll_handler)
 # to every consumer -- Loader and TestSuite) so that relative path resolves.
 target_link_directories(LoaderLib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader/Mercury")
 
-add_executable(Loader "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader/Main.cpp" "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+add_executable(Loader "${CMAKE_CURRENT_SOURCE_DIR}/Hermes-Loader/Main.cpp")
 target_link_libraries(Loader PRIVATE LoaderLib)
 add_dependencies(Loader ProcessHooker)
 # The manual mapper copies the compiled Shellcode() function byte-for-byte into the
@@ -110,7 +110,7 @@ set(TESTER_LIB_SOURCES ${TESTER_SOURCES})
 list(FILTER TESTER_LIB_SOURCES EXCLUDE REGEX ".*/Argus-AntiCheat/Main\\.cpp$")
 message(STATUS "Tester sources found: ${TESTER_SOURCES}")
 
-add_library(AntiCheatLib STATIC ${TESTER_LIB_SOURCES} "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+add_library(AntiCheatLib STATIC ${TESTER_LIB_SOURCES})
 target_compile_features(AntiCheatLib PUBLIC cxx_std_17)
 target_include_directories(AntiCheatLib PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat"
@@ -121,7 +121,7 @@ target_compile_options(AntiCheatLib PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/Od /Ob0 /Zi>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-O0 -g>)
 
-add_executable(AntiCheatTester "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat/Main.cpp" "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+add_executable(AntiCheatTester "${CMAKE_CURRENT_SOURCE_DIR}/Argus-AntiCheat/Main.cpp")
 target_link_libraries(AntiCheatTester PRIVATE AntiCheatLib)
 target_link_options(AntiCheatTester PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/DEBUG /DYNAMICBASE:NO>)
@@ -137,7 +137,7 @@ add_library(CheatBaseSdk STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Memory/Memory.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Memory/PatternScan.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Utils/Helper.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Logger/Logger.cpp" "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Logger/Logger.cpp")
 target_compile_features(CheatBaseSdk PUBLIC cxx_std_17)
 target_include_directories(CheatBaseSdk PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
@@ -157,7 +157,7 @@ add_library(CheatBaseObf STATIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Helpers/Helper.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/Obfuscation/Polymorphism/Mutators/Mutate.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/sdk/Test/Test.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/minhook/hde/hde64.c" "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")  # HDE disassembler used by the polymorphic engine
+    "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src/ext/minhook/hde/hde64.c")  # HDE disassembler used by the polymorphic engine
 target_compile_features(CheatBaseObf PUBLIC cxx_std_17)
 target_include_directories(CheatBaseObf PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
@@ -169,7 +169,7 @@ file(GLOB_RECURSE SUITE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite/*.c")
 message(STATUS "Suite sources found: ${SUITE_SOURCES}")
 
-add_executable(TestSuite ${SUITE_SOURCES} "Hermes-Loader/Mercury/Mercury.h" "Hermes-Loader/Mercury/Loader.h")
+add_executable(TestSuite ${SUITE_SOURCES})
 target_compile_features(TestSuite PRIVATE cxx_std_17)
 target_include_directories(TestSuite PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite")

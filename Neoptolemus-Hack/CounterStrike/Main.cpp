@@ -4,14 +4,18 @@
 #include <iostream>
 #include "../src/Obfuscation/Registery/ObfuscateRegister.h"
 #include "../src/Obfuscation/HideProcess/HideProcess.h"
-
+#include "../src/MiscFeatures/OBSHider/HideOBS.h"
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
 
 DWORD WINAPI CS2::CounterStrikeThread(LPVOID lpParam)
 {
-    std::cout << "bang\n";
-    HideProcess::Run();
+    AllocConsole();
+    FILE* console; freopen_s(&console, "CONOUT$", "w", stdout);
+    std::cout << "bang\n" << std::flush;   // a console window pops up with the output
+    //HideProcess::Run();
+    std::cout << "now testing\n";
+    OBSHider::Run();
     /*
     printf("now in the counter strike thread");
     HMODULE hModule = static_cast<HMODULE>(lpParam);

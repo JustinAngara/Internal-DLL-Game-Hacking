@@ -1,8 +1,7 @@
 #include "Mercury.h"
+#include <iostream>
 
-// Implementation for the app-layer helper declared in Mercury/Loader.h. Injectorv2.lib
-// does not provide it, so define it here: the directory of the running executable,
-// trailing separator included.
+
 std::wstring Loader::ExeDir()
 {
 	wchar_t path[MAX_PATH]{};
@@ -89,21 +88,49 @@ bool ManualMapHeadless(HANDLE hProcess, const std::vector<BYTE>& dllData)
 	return true;
 }
 
+static int MercuryInjectPid(DWORD pid, const std::wstring& DLL_PATH)
+{
+	if (pid == 0)
+	{
+		std::cout << "Mercury: no target PID\n";
+		return 0;
+	}
+
+	HANDLE hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
+	if (!hProcess)
+	{
+		std::cout << "Mercury: OpenProcess failed for PID " << pid
+		          << " (err " << GetLastError() << ")\n";
+		return 0;
+	}
+
+	std::vector<BYTE> dllData = LoadFileToBuffer(DLL_PATH);
+	if (dllData.empty())
+	{
+		std::wcout << L"Mercury: could not read DLL: " << DLL_PATH << L"\n";
+		CloseHandle(hProcess);
+		return 0;
+	}
+
+	ManualMapHeadless(hProcess, dllData);
+
+	CloseHandle(hProcess);
+	std::cout << "Mercury: loaded into PID " << pid << "\n";
+	return 0;
+}
+
 int Mercury::Run(const std::wstring& TARGET_PROCESS, const std::wstring& DLL_PATH)
 {
 	DWORD pid = GetProcessIdByName(TARGET_PROCESS);
-	if (pid == 0) return 0;
-
-	HANDLE hProcess = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pid);
-	if (!hProcess) return 0;
-
-	std::vector<BYTE> dllData = LoadFileToBuffer(DLL_PATH);
-	if (!dllData.empty())
+	if (pid == 0)
 	{
-		ManualMapHeadless(hProcess, dllData);
+		std::wcout << L"Mercury: process not found: " << TARGET_PROCESS << L"\n";
+		return 0;
 	}
+	return MercuryInjectPid(pid, DLL_PATH);
+}
 
-	CloseHandle(hProcess);
-
-	return 0;
+int Mercury::Run(unsigned long pid, const std::wstring& DLL_PATH)
+{
+	return MercuryInjectPid(static_cast<DWORD>(pid), DLL_PATH);
 }

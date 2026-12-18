@@ -186,6 +186,34 @@ bool ACHandler::PatchAllRestoresTamper()
 	return tampered && restored;
 }
 
+// e2e: a REAL redirecting inline hook on a watched ntdll export, healed end-to-end
+// by the anti-cheat's full PatchAll sweep -- the same entrypoint the product uses to
+// "force back" original ntdll bytes. Unlike the tamper TCs (an 8-byte scribble), this
+// installs an actual `mov rax,detour; jmp rax` absolute hook and asserts the WHOLE
+// 32-byte prologue window is byte-for-byte original again after the sweep. The hooked
+// stub is never executed; a miss is force-restored so ntdll is never left hooked.
+bool ACHandler::InlineHookRepatchedByAntiCheatSweep()
+{
+	BYTE original[32];
+	BYTE* f = Steps::Hook::CapturePrologue("NtQueueApcThread", original);
+	if (!f) return false;
+
+	if (!Steps::Hook::InstallInlineHook(f, Steps::Hook::DummyDetour()))
+	{
+		Steps::Hook::RestorePrologue(f, original);        // defensive: leave nothing behind
+		return false;
+	}
+
+	const bool hooked = Steps::Hook::PrologueChanged(f, original);  // the redirect landed
+
+	Steps::Patcher::SweepAll();                            // anti-cheat sweeps + repatches
+
+	const bool repatched = !Steps::Hook::PrologueChanged(f, original);  // original bytes back
+
+	if (!repatched) Steps::Hook::RestorePrologue(f, original);  // never leave ntdll hooked
+	return hooked && repatched;
+}
+
 bool ACHandler::ProcessAppearsThenExits()
 {
 	PROCESS_INFORMATION pi;

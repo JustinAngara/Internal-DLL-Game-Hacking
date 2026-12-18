@@ -75,5 +75,6 @@ namespace ACHandler
 	bool InlineHookDetectedAndRestored();
 	bool CleanFunctionNotFlagged();
 	bool PatchAllRestoresTamper();
+	bool InlineHookRepatchedByAntiCheatSweep();  // e2e: real jmp hook -> PatchAll -> original bytes
 	bool ProcessAppearsThenExits();
 }

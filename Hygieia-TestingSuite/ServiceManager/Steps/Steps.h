@@ -78,6 +78,15 @@ namespace Steps
 		BYTE* TamperExport(const char* name, BYTE orig[8]); // save 8 prologue bytes, write a jmp
 		bool  Changed(const BYTE* fn, const BYTE orig[8]);  // do the first 8 bytes now differ?
 		void  ForceRestore(BYTE* fn, const BYTE orig[8]);   // last-resort: never leave ntdll patched
+
+		// Faithful inline-hook helpers over a 32-byte prologue window (the same width
+		// MemoryPatcher restores). Install a REAL redirecting hook, not an 8-byte
+		// scribble, so the hook->sweep->heal e2e exercises an actual detour shape.
+		BYTE*       CapturePrologue(const char* name, BYTE out[32]); // resolve + snapshot 32 bytes
+		bool        InstallInlineHook(BYTE* fn, const void* detour); // mov rax,detour; jmp rax (abs jmp)
+		bool        PrologueChanged(const BYTE* fn, const BYTE ref[32]);
+		void        RestorePrologue(BYTE* fn, const BYTE ref[32]);   // last-resort full-window restore
+		const void* DummyDetour();                                   // valid, never-executed jump target
 	}
 
 	//------------------------------------------------------------------ real binaries

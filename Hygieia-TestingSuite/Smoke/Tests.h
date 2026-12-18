@@ -83,6 +83,7 @@ inline bool tc1014_fn() { return ACHandler::InlineHookDetectedAndRestored(); }
 inline bool tc1015_fn() { return ACHandler::CleanFunctionNotFlagged(); }
 inline bool tc1016_fn() { return ACHandler::PatchAllRestoresTamper(); }
 inline bool tc1017_fn() { return ACHandler::ProcessAppearsThenExits(); }
+inline bool tc1018_fn() { return ACHandler::InlineHookRepatchedByAntiCheatSweep(); }
 
 inline TestCase tc1014{ tc1014_fn, "AC hook detect+heal",  "ScanPatch restores tamper",
 	"1) Save an ntdll export's prologue. 2) The cheat overwrites it with an inline-hook pattern. 3) Confirm it changed. 4) Call MemoryPatcher::ScanPatch. 5) Compare bytes (force-restore on miss).",
@@ -96,6 +97,9 @@ inline TestCase tc1016{ tc1016_fn, "AC PatchAll heals",    "full sweep restores 
 inline TestCase tc1017{ tc1017_fn, "AC process watch",     "seen alive then gone",
 	"1) Spawn a windowless target. 2) Enumerate processes and look for its PID. 3) Terminate it. 4) Enumerate again.",
 	"The anti-cheat sees the process while alive and no longer after it exits." };
+inline TestCase tc1018{ tc1018_fn, "AC inline hook repatched", "live jmp hook swept to original",
+	"1) Capture an ntdll export's pristine 32-byte prologue. 2) The cheat installs a REAL inline hook (mov rax,detour; jmp rax). 3) Confirm the prologue is redirected (changed). 4) Run the anti-cheat's PatchAll sweep. 5) Confirm the full prologue is byte-for-byte original again (force-restore on miss).",
+	"The anti-cheat's sweep repatches the hooked function back to its original ntdll bytes." };
 
 // PROCESS HOOKER (ProcessHooker): live module + file + DLL flows
 inline bool tc1100_fn() { return PHHandler::Vec3AddIsCommutativeShape(); }

@@ -12,7 +12,8 @@ void Smoke::setup()
 			tc1008, tc1009,
 			tc1010, tc1011,
 			tc1012, tc1013,
-			tc1014, tc1015, tc1016, tc1017   // detection scenarios (folded from Integration/E2E)
+			tc1014, tc1015, tc1016, tc1017,  // detection scenarios (folded from Integration/E2E)
+			tc1018                           // e2e: real inline hook repatched by the anti-cheat sweep
 			});
 	}
 	if constexpr (CURR_PROJ & CHEAT_ENG)

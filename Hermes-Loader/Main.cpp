@@ -1,17 +1,12 @@
 #include "ShellCode/StartRoutine.h"
 #include "ManualMap/ManualMap.h"
-
-// Mercury's public entry point only. The full "Mercury/Mercury.h" would drag in
-// Mercury/Globals.h, whose MANUAL_MAPPING_DATA / f_GetProcAddress collide with the
-// legacy ManualMap/ManualMap.h types included above. MercuryApi.h declares just
-// Mercury::Run with no internal includes -- one source of truth for the signature.
 #include "Mercury/MercuryApi.h"
 
 #include <TlHelp32.h>
 #include <iostream>
 #define DLL_PATH_X86 TEXT("ProcessHooker.dll")
 #define DLL_PATH_X64 TEXT("C:\\Users\\justi\\C++ Code\\Internal Base Starter\\ProcessHooker\\ProcessHooker\\out\\build\\x64-Release\\ProcessHooker.dll")
-#define PROCESS_NAME_X64 TEXT("notepad++.exe")
+#define PROCESS_NAME_X64 TEXT("java.exe")
 #define PROCESS_NAME_X86 TEXT("notepad++.exe")
 
 #define LOAD_LIBRARY_NAME_A "LoadLibraryA"
@@ -43,6 +38,31 @@ static std::wstring TCharToWide(const TCHAR* s)
 	if (n > 1) MultiByteToWideChar(CP_ACP, 0, s, -1, w.data(), n);
 	return w;
 #endif
+}
+
+// argv is ANSI (we use plain main), so convert explicitly regardless of UNICODE.
+static std::wstring AnsiToWide(const char* s)
+{
+	if (!s || !*s) return L"";
+	int n = MultiByteToWideChar(CP_ACP, 0, s, -1, nullptr, 0);
+	std::wstring w(n > 0 ? n - 1 : 0, L'\0');
+	if (n > 1) MultiByteToWideChar(CP_ACP, 0, s, -1, w.data(), n);
+	return w;
+}
+
+// "12345" -> true + pid; any non-digit -> false (treat arg as a process name).
+static bool ParsePid(const char* s, DWORD& outPid)
+{
+	if (!s || !*s) return false;
+	unsigned long long pid = 0;
+	for (const char* p = s; *p; ++p)
+	{
+		if (*p < '0' || *p > '9') return false;
+		pid = pid * 10ull + static_cast<unsigned long long>(*p - '0');
+		if (pid > 0xFFFFFFFFull) return false;
+	}
+	outPid = static_cast<DWORD>(pid);
+	return true;
 }
 
 bool IsCorrectTargetArchitecture(HANDLE hProc)
@@ -252,8 +272,34 @@ bool InjectDll(const TCHAR* szProcess, const TCHAR* szPath, LAUNCH_METHOD Method
 	return true;
 }
 
-int main()
+int main(int argc, char** argv)
 {
+	// Usage:
+	//   Loader.exe                      -> default inject into java.exe (first match)
+	//   Loader.exe <pid>                -> Mercury manual-map into that exact PID
+	//   Loader.exe <name.exe>           -> Mercury manual-map into first process of that name
+	//   Loader.exe <pid|name> <dllPath> -> override the DLL path
+	if (argc >= 2)
+	{
+		std::wstring dll = (argc >= 3) ? AnsiToWide(argv[2]) : TCharToWide(DLL_PATH);
+
+		DWORD pid = 0;
+		if (ParsePid(argv[1], pid))
+		{
+			printf("Mercury: injecting into PID %lu\n", pid);
+			Mercury::Run(static_cast<unsigned long>(pid), dll);
+		}
+		else
+		{
+			std::wstring name = AnsiToWide(argv[1]);
+			wprintf(L"Mercury: injecting into \"%s\"\n", name.c_str());
+			Mercury::Run(name, dll);
+		}
+
+		printf("Press enter to exit.\n");
+		std::cin.get();
+		return 0;
+	}
 
 	InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_Mercury);
 	//InjectDll(PROCESS_NAME_X64, DLL_PATH, LM_ManualMap);
@@ -265,5 +311,5 @@ int main()
 	printf("Press enter to exit.\n");
 	std::cin.get();
 
-	return 0;	
+	return 0;
 }

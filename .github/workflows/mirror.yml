@@ -24,6 +24,8 @@ jobs:
             repo: Hygieia-TestingSuite
           - prefix: Hermes-Loader
             repo: Hermes-Loader
+          - prefix: Themis-Service
+            repo: Themis-Service
           - prefix: Driver/Erebus-CheatDriver
             repo: Erebus-CheatDriver
           - prefix: Driver/Cerberus-AntiCheatDriver

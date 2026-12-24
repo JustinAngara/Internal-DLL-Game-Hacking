@@ -7,16 +7,16 @@ namespace S2C
 {
 	struct Envelope
 	{
-		UINT8  version;
-		UINT64 session;
-		std::array<BYTE, 24> nonce; 
+		UINT8                version;
+		UINT64               session;
 		std::vector<BYTE>    sealed; 
+		std::array<BYTE, 24> nonce; 
 	};
 
 	struct ResponsePayload
 	{
-		UINT16           step;
-		UINT64           nonce;
+		UINT16            step;
+		UINT64            nonce;
 		std::vector<BYTE> body;	
 	};
 

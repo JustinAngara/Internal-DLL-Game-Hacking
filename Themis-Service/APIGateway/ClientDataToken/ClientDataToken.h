@@ -8,14 +8,6 @@ struct CDT
 
 };
 
-
-// S->C (encrypted)
-struct CDT_Response
-{
-	std::uint64_t hash;
-	std::string   pyaload;
-};
-
 class ClientDataToken
 {
 public:

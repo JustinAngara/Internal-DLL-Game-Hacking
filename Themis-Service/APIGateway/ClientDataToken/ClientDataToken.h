@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <cstdint>
 // C->S (non encrypted)
 struct CDT 
 {

@@ -163,6 +163,25 @@ target_include_directories(CheatBaseObf PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/Neoptolemus-Hack/src")
 target_compile_definitions(CheatBaseObf PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 
+# --- ThemisService : validation / delivery service (standalone exe) --------
+# Server-side trust root for the Hermes / Neoptolemus delivery pipeline. Kept in
+# the monolithic build for consistency with the other components. Its only deps
+# are header-only (cpp-httplib, nlohmann/json) under Themis-Service/ext, exposed
+# via include dirs; httplib needs ws2_32 on Windows.
+file(GLOB_RECURSE THEMIS_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Themis-Service/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Themis-Service/*.c")
+message(STATUS "Themis sources found: ${THEMIS_SOURCES}")
+
+add_executable(ThemisService ${THEMIS_SOURCES})
+target_compile_features(ThemisService PRIVATE cxx_std_17)
+target_include_directories(ThemisService PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Themis-Service"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Themis-Service/ext/http"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Themis-Service/ext/json")
+target_compile_definitions(ThemisService PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+target_link_libraries(ThemisService PRIVATE ws2_32)
+
 # --- TestingSuite : links the module libraries ----------------------------
 file(GLOB_RECURSE SUITE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite/*.cpp"

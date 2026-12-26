@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <cstdint>
+#include "../Network/Network.h"
 // C->S (non encrypted)
 struct CDT 
 {
@@ -9,15 +10,16 @@ struct CDT
 
 };
 
-class ClientDataToken
+class ClientDataTokenService : public Network
 {
 public:
-	ClientDataToken() = delete;
+	ClientDataTokenService() = delete;
 
-	ClientDataToken(CDT cdt)
+	ClientDataTokenService(CDT cdt)
 		: m_token(cdt) { }
 private:
 	CDT m_token;
-	void Populate();
+	void populate();
+	void generateToken();
 	
 };

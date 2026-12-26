@@ -2,5 +2,5 @@
 
 int main()
 {
-	Network::StartThemisServer();
+	
 }

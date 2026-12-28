@@ -26,10 +26,14 @@ jobs:
             repo: Hermes-Loader
           - prefix: Themis-Service
             repo: Themis-Service
+          - prefix: Aegis-Client
+            repo: Aegis-Client
           - prefix: Driver/Erebus-CheatDriver
             repo: Erebus-CheatDriver
           - prefix: Driver/Cerberus-AntiCheatDriver
             repo: Cerberus-AntiCheatDriver
+          - prefix: Theomachy-Website
+            repo: Theomachy-Website
     steps:
       - name: Checkout monorepo (full history)
         uses: actions/checkout@v4

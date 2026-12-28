@@ -11,12 +11,11 @@ bool setupWinSock(WSADATA& data)
     return true;
 }
 
-bool setupServer(sockaddr_in& server, std::string ipAddr, uint16_t port)
+bool setupServer(sockaddr_in& server, const std::string& ipAddr, uint16_t port)
 {
     server.sin_family = AF_INET;
     server.sin_port = htons(port);
-    inet_pton(AF_INET, ipAddr, &server.sin_addr);
-
+    return inet_pton(AF_INET, ipAddr.c_str(), &server.sin_addr) == 1;
 }
 
 void cleanup(SOCKET& out)

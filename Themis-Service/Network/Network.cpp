@@ -17,7 +17,7 @@ void Network::StartServer()
     int wsOk{ WSAStartup(version, &data) };
     if (wsOk != 0) {
         std::cout << "cant start winsock " << wsOk << '\n';
-        return 1;
+        return;
     }
 
 
@@ -33,7 +33,7 @@ void Network::StartServer()
     sockaddr_in serverHint{};
     serverHint.sin_addr.S_un.S_addr = ADDR_ANY;
     serverHint.sin_family = AF_INET;
-    serverHint.sin_port = htons(54000);
+    serverHint.sin_port = htons(m_port);
 
     // we perform it, if it fails we want to perform a cleanup
     if (bind(in, (sockaddr*)&serverHint, sizeof(serverHint)) == SOCKET_ERROR) {
@@ -48,7 +48,8 @@ void Network::StartServer()
     sockaddr_in client{};
     char buff[buff_size];
 
-    while (true) { // continuosly lsiten
+    while (true) 
+    { // continuosly lsiten
 
         ZeroMemory(&client, sizeof(client));
         int clientLength{ sizeof(client) };

@@ -1,4 +1,5 @@
 #include "ClientDataToken.h"
+#include "../Network/Payload.h"
 
 void ClientDataTokenService::populate()
 {

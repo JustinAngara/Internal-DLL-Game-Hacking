@@ -182,6 +182,23 @@ target_include_directories(ThemisService PRIVATE
 target_compile_definitions(ThemisService PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
 target_link_libraries(ThemisService PRIVATE ws2_32)
 
+# --- AegisClient : client-side connector to the Themis service (standalone) -
+# Mirrors ThemisService: a self-contained executable kept in the monolithic
+# build for consistency. Aegis is the client that talks to Themis and bridges
+# the Hermes / Neoptolemus pieces. Networking is plain Winsock, so it only needs
+# ws2_32 on Windows.
+file(GLOB_RECURSE AEGIS_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/Aegis-Client/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/Aegis-Client/*.c")
+message(STATUS "Aegis sources found: ${AEGIS_SOURCES}")
+
+add_executable(AegisClient ${AEGIS_SOURCES})
+target_compile_features(AegisClient PRIVATE cxx_std_17)
+target_include_directories(AegisClient PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/Aegis-Client")
+target_compile_definitions(AegisClient PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
+target_link_libraries(AegisClient PRIVATE ws2_32)
+
 # --- TestingSuite : links the module libraries ----------------------------
 file(GLOB_RECURSE SUITE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/Hygieia-TestingSuite/*.cpp"

@@ -5,13 +5,13 @@
 class Service
 {
 public:
-	
-protected:
 	void StartServer();
 	bool isServerOn();
+	
+protected:
 
 private:
-	Network     m_network{};
 	std::string m_name{};
+	Network     m_network{};
 
 };

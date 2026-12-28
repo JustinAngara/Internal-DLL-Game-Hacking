@@ -11,7 +11,7 @@
 DWORD WINAPI CS2::CounterStrikeThread(LPVOID lpParam)
 {
     AllocConsole();
-    FILE* console; freopen_s(&console, "CONOUT$", "w", stdout);
+    FILE* console; (void)freopen_s(&console, "CONOUT$", "w", stdout);
     std::cout << "bang\n" << std::flush;   // a console window pops up with the output
     //HideProcess::Run();
     std::cout << "now testing\n";

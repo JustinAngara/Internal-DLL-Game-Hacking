@@ -15,7 +15,7 @@ class ClientDataTokenService : public Network
 public:
 	ClientDataTokenService() = delete;
 
-	ClientDataTokenService(CDT cdt)
+	ClientDataTokenService(const CDT& cdt)
 		: m_token(cdt) { }
 private:
 	CDT m_token;

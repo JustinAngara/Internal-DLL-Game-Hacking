@@ -5,7 +5,7 @@
 class Service
 {
 public:
-	Service(std::string name = "name me")
+	Service(const std::string& name = "name me")
 		: m_name(name) { }
 
 	void StartServer();

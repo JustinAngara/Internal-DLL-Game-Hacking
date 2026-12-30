@@ -1,83 +1,39 @@
 #include "Network.h"
-#include <iostream>
-#include <ws2tcpip.h>
-#include <winsock2.h>
-#include <iostream>
+
+
+void Network::AddEndpoint(const std::string& path, Handler handler, Method method)
+{
+    switch (method)
+    {
+    case Method::Get:    m_server.Get(path, std::move(handler));    break;
+    case Method::Post:   m_server.Post(path, std::move(handler));   break;
+    case Method::Put:    m_server.Put(path, std::move(handler));    break;
+    case Method::Delete: m_server.Delete(path, std::move(handler)); break;
+    }
+}
+
 void Network::StartServer()
 {
+    m_server.Get("/", [](const httplib::Request&, httplib::Response& res) {
+        res.set_content("Themis online", "text/plain");
+    });
 
-    std::cout << "Now in server \n";
+    m_server.Get("/health", [](const httplib::Request&, httplib::Response& res) {
+        res.set_content(R"({"status":"ok"})", "application/json");
+    });
 
-    const int buff_size{ 1024 };
+    m_thread = std::thread([this]() 
+    {
+        m_server.listen(m_ipAddr, m_port);
+    });
+}
 
-    WSADATA data{};
-    WORD version{ MAKEWORD(2, 2) };
+void Network::StopServer()
+{
+    m_server.stop();
 
-
-    int wsOk{ WSAStartup(version, &data) };
-    if (wsOk != 0) {
-        std::cout << "cant start winsock " << wsOk << '\n';
-        return;
+    if (m_thread.joinable())
+    {
+        m_thread.join();
     }
-
-
-    // we create a socket dgram which is going to bind to a port
-    SOCKET in{ socket(AF_INET, SOCK_DGRAM, 0) };
-    if (in == INVALID_SOCKET) {
-        std::cout << "socket() failed: " << WSAGetLastError() << '\n';
-        WSACleanup();
-        return;
-    }
-
-    // 54000 is the port that the socket will bind to
-    sockaddr_in serverHint{};
-    serverHint.sin_addr.S_un.S_addr = ADDR_ANY;
-    serverHint.sin_family = AF_INET;
-    serverHint.sin_port = htons(m_port);
-
-    // we perform it, if it fails we want to perform a cleanup
-    if (bind(in, (sockaddr*)&serverHint, sizeof(serverHint)) == SOCKET_ERROR) {
-        std::cout << "cannot bind the socket: " << WSAGetLastError() << '\n';
-        closesocket(in);
-        WSACleanup();
-        return;
-    }
-
-
-    // we will wait for the client to send a message and recieve from
-    sockaddr_in client{};
-    char buff[buff_size];
-
-    while (true) 
-    { // continuosly lsiten
-
-        ZeroMemory(&client, sizeof(client));
-        int clientLength{ sizeof(client) };
-        ZeroMemory(buff, buff_size);
-
-
-        // recv function, this will be the blocking call
-        int bytesIn = recvfrom(
-            in,
-            buff,
-            buff_size,
-            0,
-            (sockaddr*)&client,
-            &clientLength
-        );
-
-        std::cout << "this is the number of bytes in " << bytesIn << '\n';
-        if (bytesIn == SOCKET_ERROR) {
-            std::cout << "error from client: " << WSAGetLastError() << '\n';
-            continue;
-        }
-
-        char clientIp[256];
-        ZeroMemory(clientIp, 256);
-        inet_ntop(AF_INET, &client.sin_addr, clientIp, 256);
-
-        std::cout << "message recv from " << clientIp << " : " << buff << '\n';
-    }
-    closesocket(in);
-    WSACleanup();
 }

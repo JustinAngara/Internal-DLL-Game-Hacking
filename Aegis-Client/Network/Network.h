@@ -9,7 +9,7 @@ class ClientNetwork
 public:
 	ClientNetwork(const std::string& ipAddr = "127.0.0.1", uint16_t port = 54000)
 		: m_ipAddr(ipAddr), m_port(port){  }
-	std::vector<uint8_t> searlize(const C2S::STDPayload& p);
+	std::vector<uint8_t> serialize(const C2S::STDPayload& p);
 	bool sendPayload();
 private:
 	std::string m_ipAddr{};

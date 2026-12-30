@@ -12,7 +12,7 @@ std::vector<uint8_t> ClientNetwork::serialize(const C2S::STDPayload& p)
     out.insert(out.end(), p.body.begin(), p.body.end());
     return out;
 }
-bool Network::sendPayload()
+bool ClientNetwork::sendPayload()
 {
 
 	return true;

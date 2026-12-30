@@ -17,8 +17,8 @@ public:
 	Network& operator=(const Network&) = delete;
 public:
 	void addEndpoint(const std::string& path, Handler handler, Method method = Method::Get);
-	void startServer();
-	void stopServer();
+	bool startServer();
+	bool stopServer();
 
 private:
 	std::string     m_ipAddr{};

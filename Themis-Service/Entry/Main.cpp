@@ -3,5 +3,5 @@
 int main()
 {
 	Service s { "test service" };
-	s.startServer();
+	s.startService();
 }

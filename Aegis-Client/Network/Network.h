@@ -1,18 +1,16 @@
 #pragma once
 #include <string>
 #include <iostream>
-#include <winsock2.h>     
-#include <ws2tcpip.h>
-#include <string>
-
-#pragma comment (lib, "ws2_32.lib")
+#include "../ext/http/httplib.h"
+#include "Payload.h"
 
 class ClientNetwork
 {
 public:
 	ClientNetwork(const std::string& ipAddr = "127.0.0.1", uint16_t port = 54000)
 		: m_ipAddr(ipAddr), m_port(port){  }
-	void sendPayload();
+	std::vector<uint8_t> searlize(const C2S::STDPayload& p);
+	bool sendPayload();
 private:
 	std::string m_ipAddr{};
 	uint16_t    m_port{};

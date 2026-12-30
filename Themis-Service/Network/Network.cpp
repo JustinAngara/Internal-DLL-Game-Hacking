@@ -12,7 +12,7 @@ void Network::addEndpoint(const std::string& path, Handler handler, Method metho
     }
 }
 
-void Network::startServer()
+bool Network::startServer()
 {
     // require each network to have an associated health
     addEndpoint("/health", [](const httplib::Request&, httplib::Response& res) {
@@ -24,9 +24,10 @@ void Network::startServer()
     m_thread = std::thread([this]() {
         m_server.listen(m_ipAddr, m_port);
     });
+    return true;
 }
 
-void Network::stopServer()
+bool Network::stopServer()
 {
     m_server.stop();
 
@@ -34,4 +35,5 @@ void Network::stopServer()
     {
         m_thread.join();
     }
+    return true;
 }

@@ -1,1 +1,19 @@
 #include "Network.h"
+std::vector<uint8_t> ClientNetwork::serialize(const C2S::STDPayload& p)
+{
+    std::vector<uint8_t> out;
+    out.reserve(sizeof(p.hash) + p.body.size());
+
+    for (int i = 0; i < 8; ++i)
+    {
+        out.push_back(static_cast<uint8_t>((p.hash >> (i * 8)) & 0xFF));
+    }
+
+    out.insert(out.end(), p.body.begin(), p.body.end());
+    return out;
+}
+bool Network::sendPayload()
+{
+
+	return true;
+}

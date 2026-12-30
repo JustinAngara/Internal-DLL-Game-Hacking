@@ -1,9 +1,9 @@
 #include "Service.h"
 
 
-void Service::StartServer()
+void Service::startServer()
 {
 	m_isServerOn = true;
 
-	m_network.StartServer();
+	m_network.startServer();
 }

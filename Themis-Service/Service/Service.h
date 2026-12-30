@@ -8,7 +8,7 @@ public:
 	Service(const std::string& name = "name me")
 		: m_name(name) { }
 
-	void StartServer();
+	void startServer();
 	bool isServerOn();
 	
 protected:

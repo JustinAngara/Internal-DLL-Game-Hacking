@@ -11,14 +11,14 @@ public:
 	Network(std::string ipAddr = "127.0.0.1", uint16_t port = 54000)
 		: m_ipAddr(ipAddr), m_port(port) { }
 
-	~Network() { StopServer(); }
+	~Network() { stopServer(); }
 
 	Network(const Network&)            = delete;
 	Network& operator=(const Network&) = delete;
 public:
-	void AddEndpoint(const std::string& path, Handler handler, Method method = Method::Get);
-	void StartServer();
-	void StopServer();
+	void addEndpoint(const std::string& path, Handler handler, Method method = Method::Get);
+	void startServer();
+	void stopServer();
 
 private:
 	std::string     m_ipAddr{};

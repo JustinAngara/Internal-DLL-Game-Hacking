@@ -12,8 +12,17 @@ std::vector<uint8_t> ClientNetwork::serialize(const C2S::STDPayload& p)
     out.insert(out.end(), p.body.begin(), p.body.end());
     return out;
 }
-bool ClientNetwork::sendPayload()
-{
 
-	return true;
+
+bool ClientNetwork::sendPayload(const C2S::STDPayload& payload)
+{
+    httplib::Client client(m_ipAddr, m_port);
+
+    const std::vector<uint8_t> buffer = serialize(payload);
+
+    const char* data = reinterpret_cast<const char*>(buffer.data());
+
+    const httplib::Result res = client.Post("/payload", data, "application/octet-stream");
+
+    return res && res->status == 200;
 }

@@ -19,6 +19,12 @@ bool Network::startServer()
         res.set_content(R"({"status":"ok"})", "application/json");
     });
 
+    addEndpoint("/payload", [](const httplib::Request& req, httplib::Response& res) {
+        std::cout << "------------------------\n";
+        std::cout << req.body << "\n";
+        std::cout << "------------------------\n";
+        res.set_content(R"({"status":"ok"})", "application/json");
+    }, Method::Post);
 
     // multithread
     m_thread = std::thread([this]() {

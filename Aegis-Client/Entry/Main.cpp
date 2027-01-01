@@ -3,7 +3,11 @@
 
 int main()
 {
-	std::cout << "this is test from aegis\n";
 	ClientNetwork cn{};
-	cn.sendPayload();
+
+	C2S::STDPayload payload{};
+	payload.hash = 12305ULL;                     
+	payload.body = { 'h', 'i' };          
+
+	cn.sendPayload(payload);
 }

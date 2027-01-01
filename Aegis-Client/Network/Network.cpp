@@ -22,7 +22,7 @@ bool ClientNetwork::sendPayload(const C2S::STDPayload& payload)
 
     const char* data = reinterpret_cast<const char*>(buffer.data());
 
-    const httplib::Result res = client.Post("/payload", data, "application/octet-stream");
+    const httplib::Result res = client.Post("/payload", data, buffer.size(), "application/octet-stream");
 
     return res && res->status == 200;
 }

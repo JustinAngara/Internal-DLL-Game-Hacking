@@ -9,5 +9,5 @@ int main()
 	payload.hash = 12305ULL;                     
 	payload.body = { 'h', 'i' };          
 
-	cn.sendPayload(payload);
+	cn.sendPayload(payload, "/test");
 }

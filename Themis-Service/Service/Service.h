@@ -8,8 +8,9 @@ public:
 	Service(const std::string& name = "name me")
 		: m_name(name) { }
 
+public:
 	bool startService();
-	bool isServerOn();
+	bool isServerOn() { return m_isServerOn; }
 	
 protected:
 

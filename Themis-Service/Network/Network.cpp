@@ -19,7 +19,7 @@ bool Network::startServer()
         res.set_content(R"({"status":"ok"})", "application/json");
     });
 
-    addEndpoint("/payload", [](const httplib::Request& req, httplib::Response& res) {
+    addEndpoint("/test", [](const httplib::Request& req, httplib::Response& res) {
         std::cout << "------------------------\n";
         std::cout << req.body << "\n";
         std::cout << "------------------------\n";

@@ -31,3 +31,16 @@ namespace C2S
 		std::vector<BYTE> body;
 	};
 }
+
+
+namespace SDK
+{
+	std::vector<uint8_t> stringToByteVector(std::string str)
+	{
+		std::vector<uint8_t> ret;
+
+
+
+		return ret;
+	}
+}

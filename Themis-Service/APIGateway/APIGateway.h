@@ -1,10 +1,13 @@
 #pragma once
-#include "../Network/Network.h"
+#include <vector>
+#include <memory>
 #include "../Service/Service.h"
-class APIGateway : public Network
+
+namespace APIGateway
 {
-public:
-	
-private:
-	std::vector<Service> m_services{};
-};
+	inline std::vector<std::unique_ptr<Service>> ServiceList{};
+
+	void AddService(std::unique_ptr<Service> s);
+	void PopulateServiceList();
+	bool PerformAllHealthChecks();
+}

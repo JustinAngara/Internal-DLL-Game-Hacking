@@ -35,7 +35,7 @@ namespace C2S
 
 namespace SDK
 {
-	std::vector<uint8_t> stringToByteVector(std::string str)
+	inline std::vector<uint8_t> stringToByteVector(std::string str)
 	{
 		std::vector<uint8_t> ret;
 

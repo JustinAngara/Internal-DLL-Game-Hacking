@@ -14,7 +14,7 @@ std::vector<uint8_t> ClientNetwork::serialize(const C2S::STDPayload& p)
 }
 
 
-bool ClientNetwork::sendPayload(const C2S::STDPayload& payload, std::string route)
+bool ClientNetwork::sendPayload(const C2S::STDPayload& payload, const std::string& route)
 {
     httplib::Client client(m_ipAddr, m_port);
 

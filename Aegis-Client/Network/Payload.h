@@ -30,17 +30,21 @@ namespace C2S
 		UINT64 hash;
 		std::vector<BYTE> body;
 	};
-}
 
-
-namespace SDK
-{
-	inline std::vector<uint8_t> stringToByteVector(const std::string& str)
+	namespace SDK
 	{
-		std::vector<uint8_t> ret;
 
-
-
-		return ret;
+		inline std::vector<BYTE> StrToBody(const std::string& s)
+		{
+			std::vector<BYTE> ret;
+			for (const auto& e : s)
+			{
+				ret.push_back(e);
+			}
+			return ret;
+		}
 	}
+
 }
+
+
